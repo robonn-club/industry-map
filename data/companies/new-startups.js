@@ -180,40 +180,6 @@ const NEW_STARTUPS = [
 
   // ── AI & ML ────────────────────────────────────────────────────────────────
   {
-    name: "Mirelo", city: "Tübingen", state: "bw",
-    lat: 48.516316, lng: 9.063179,
-    address: "Eisenbahnstraße 1, 72072 Tübingen",
-    sector: "ai_ml", size: "startup", founded: 2023,
-    description: "Foundation models that generate synchronised sound effects for video.",
-    website: "https://mirelo.ai",
-    legalName: "Mirelo AI GmbH", register: "Amtsgericht Charlottenburg (Berlin) HRB 258001 B", registered: "2023-11-09",
-    status: "active", verified: "2026-10-05",
-    sources: [
-      { type: "register", url: "https://www.northdata.de/Mirelo+AI+GmbH,+T%C3%BCbingen/Amtsgericht+Charlottenburg+(Berlin)+HRB+258001+B",
-        note: "First entry 2023-11-09, Amtsgericht Charlottenburg (Berlin) HRB 258001 B" },
-      { type: "company", url: "https://mirelo.ai/imprint", note: "Imprint names Mirelo AI GmbH" },
-      { type: "press", url: "https://tech.eu/2025/12/15/ai-sound-generator-startup-mirelo-grabs-41m-seed-round-led-by-index-and-a16z/",
-        note: "Founded 2023; $41M seed led by Index Ventures and a16z (2025-12-15)" },
-    ],
-  },
-  {
-    name: "Pruna AI", city: "Munich", state: "bavaria",
-    lat: 48.157523, lng: 11.581708,
-    address: "Franz-Joseph-Straße 11, 80801 München",
-    sector: "ai_ml", size: "startup", founded: 2023,
-    description: "An optimisation engine that compresses AI models so they run faster, cheaper and with less energy.",
-    website: "https://www.pruna.ai",
-    legalName: "Pruna AI GmbH", register: "Amtsgericht München HRB 288799", registered: "2023-11-21",
-    status: "active", verified: "2026-10-05",
-    sources: [
-      { type: "register", url: "https://www.northdata.de/Pruna+AI+GmbH,+M%C3%BCnchen/Amtsgericht+M%C3%BCnchen+HRB+288799",
-        note: "First entry 2023-11-21, Amtsgericht München HRB 288799" },
-      { type: "company", url: "https://www.pruna.ai/legal-notice", note: "Imprint names Pruna AI GmbH" },
-      { type: "press", url: "https://www.munich-startup.de/en/news/pruna-ai-closes-seed-round",
-        note: "Founded 2023; €6.2M seed led by EQT Ventures (2024-11-27)" },
-    ],
-  },
-  {
     name: "Deepslate", city: "Templin", state: "brandenburg",
     lat: 53.125766, lng: 13.487936,
     address: "Am Gutshof 19a, 17268 Templin",
@@ -716,23 +682,6 @@ const NEW_STARTUPS = [
   },
 
   // ── AGRICULTURE ────────────────────────────────────────────────────────────
-  {
-    name: "Hula", city: "Munich", state: "bavaria",
-    lat: 48.15279, lng: 11.554472,
-    address: "Loristraße 28a, 80335 München",
-    sector: "agriculture", size: "startup", founded: 2023,
-    description: "Measures biodiversity on land with IoT sensors, bioacoustic species recognition and satellite data, for verifiable biodiversity certificates.",
-    website: "https://hula.earth",
-    legalName: "Hula Technologies GmbH", register: "Amtsgericht München HRB 288477", registered: "2023-11-07",
-    status: "active", verified: "2026-10-05",
-    sources: [
-      { type: "register", url: "https://www.northdata.de/Hula+Technologies+GmbH,+M%C3%BCnchen/Amtsgericht+M%C3%BCnchen+HRB+288477",
-        note: "First entry 2023-11-07, Amtsgericht München HRB 288477" },
-      { type: "company", url: "https://hula.earth/imprint", note: "Imprint names Hula Technologies GmbH" },
-      { type: "press", url: "https://www.starting-up.de/geschaeftsideen/trends/agtech-start-up-report-2026.html",
-        note: "Founded 2023 in Munich; €1.6M pre-seed led by Point Nine (end of 2024)" },
-    ],
-  },
   {
     name: "eternal.ag", city: "Cologne", state: "nrw",
     lat: 50.948709, lng: 6.944698,
