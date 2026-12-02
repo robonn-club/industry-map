@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-07",
+  "updated": "2026-12-02",
   "seen": [
     {"name":"MuRay","host":"muray.tech","found":"2026-11-07","outcome":"proposed","source":"https://www.hamburg-startups.net/millionenschwere-finanzierungsrunden-fuer-muray-und-hansetherm/"},
     {"name":"hansetherm","host":"hansetherm.de","found":"2026-11-07","outcome":"proposed","source":"https://www.hamburg-startups.net/millionenschwere-finanzierungsrunden-fuer-muray-und-hansetherm/"},
@@ -12,6 +12,12 @@
     {"name":"fiberior","host":"fiberior.de","found":"2026-11-07","outcome":"proposed","source":"https://isb.rlp.de/home/detailansicht/isb-beteiligt-sich-an-der-fiberior-gmbh.html"},
     {"name":"Uniform Robotics","host":"uniform-studio.eu","found":"2026-11-07","outcome":"proposed","source":"https://startupcity.hamburg/startups-ecosystem/uniform-robotics-gmbh"},
     {"name":"Batteriepasswerk","host":"batteriepasswerk.com","found":"2026-11-07","outcome":"proposed","source":"https://startupcity.hamburg/startups-ecosystem/batteriepasswerk"},
-    {"name":"Termalio","host":"termalio.de","found":"2026-11-07","outcome":"proposed","source":"https://startupcity.hamburg/startups-ecosystem/termalio"}
+    {"name":"Termalio","host":"termalio.de","found":"2026-11-07","outcome":"proposed","source":"https://startupcity.hamburg/startups-ecosystem/termalio"},
+    {"name":"Anori Tech","host":"anoritech.com","found":"2026-12-02","outcome":"proposed","source":"https://www.hamburg-startups.net/anori-tech-sichert-sich-855-000-euro-in-pre-seed-runde/"},
+    {"name":"Neuryn Robotics","host":"neurynrobotics.com","found":"2026-12-02","outcome":"proposed","source":"https://roboticsandautomationnews.com/2026/11/25/neuryn-robotics-develops-ai-powered-robots-to-automate-fashion-returns/107641/"},
+    {"name":"Vertical Oceans","host":"shop.verticaloceans.blue","found":"2026-12-02","outcome":"proposed","source":"https://agfundernews.com/vertical-oceans-plans-28m-high-tech-shrimp-farm-in-ireland-as-physical-ai-gains-traction"},
+    {"name":"Pudu Robotics","host":"pudurobotics.com","found":"2026-12-02","outcome":"proposed","source":"https://roboticsandautomationnews.com/2026/11/18/pudu-robotics-rides-the-tidal-wave-of-chinas-ai-revolution/107193/"},
+    {"name":"Qynara","host":"qynara.de","found":"2026-12-02","outcome":"proposed","source":"https://www.hamburg-startups.net/das-startup-qynara-steht-fuer-den-innovationsstandort-altona/"},
+    {"name":"Music WorX","host":"kreativgesellschaft.org","found":"2026-12-02","outcome":"the register page shows 2009-06-19, before the window","source":"https://www.hamburg-startups.net/music-worx-pitch-2026-zeigte-die-startup-vielfalt-der-branche/"}
   ]
 }

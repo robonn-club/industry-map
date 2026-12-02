@@ -656,6 +656,48 @@ const NEW_STARTUP_REVIEW = {
       website: "https://termalio.de",
       source: "https://startupcity.hamburg/startups-ecosystem/termalio",
       found: "2026-11-07"
+    },
+    {
+      name: "Anori Tech",
+      city: "Hamburg",
+      note: "sector guess: industrial; from Hamburg Startups",
+      website: "https://anoritech.com/",
+      source: "https://www.hamburg-startups.net/anori-tech-sichert-sich-855-000-euro-in-pre-seed-runde/",
+      found: "2026-12-02",
+      legalName: "Anori Tech GmbH",
+      register: "Amtsgericht Hamburg HRB 195802",
+      registered: "2025-11-28",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/hh/Hamburg/HRB/195802/Anori-Tech-UG-haftungsbeschraenkt",
+      imprint: "https://anoritech.com/impressum.html"
+    },
+    {
+      name: "Neuryn Robotics",
+      city: "Madrid",
+      note: "sector guess: robotics; from Robotics & Automation News; the imprint could not be read (probably drawn by JavaScript)",
+      website: "https://neurynrobotics.com/",
+      source: "https://roboticsandautomationnews.com/2026/11/25/neuryn-robotics-develops-ai-powered-robots-to-automate-fashion-returns/107641/",
+      found: "2026-12-02"
+    },
+    {
+      name: "Vertical Oceans",
+      note: "sector guess: agriculture; from AgFunderNews; the imprint could not be read (probably drawn by JavaScript)",
+      website: "https://shop.verticaloceans.blue/",
+      source: "https://agfundernews.com/vertical-oceans-plans-28m-high-tech-shrimp-farm-in-ireland-as-physical-ai-gains-traction",
+      found: "2026-12-02"
+    },
+    {
+      name: "Pudu Robotics",
+      note: "sector guess: robotics; from Robotics & Automation News; the imprint could not be read (probably drawn by JavaScript)",
+      website: "https://www.pudurobotics.com/en",
+      source: "https://roboticsandautomationnews.com/2026/11/18/pudu-robotics-rides-the-tidal-wave-of-chinas-ai-revolution/107193/",
+      found: "2026-12-02"
+    },
+    {
+      name: "Qynara",
+      note: "sector guess: ai_ml; from Hamburg Startups; the site could not be read (HTTP 403)",
+      website: "https://qynara.de/",
+      source: "https://www.hamburg-startups.net/das-startup-qynara-steht-fuer-den-innovationsstandort-altona/",
+      found: "2026-12-02"
     }
   ]
 };
