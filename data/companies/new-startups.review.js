@@ -559,6 +559,37 @@ const NEW_STARTUP_REVIEW = {
       checked: "2026-11-07",
       source: "https://lumeox.health/en/about/",
       note: "Blood analysis for emergency medicine: medtech."
+    },
+    {
+      name: "Neuryn Robotics",
+      reason: "not-german",
+      checked: "2026-12-14",
+      source: "https://roboticsandautomationnews.com/2026/11/25/neuryn-robotics-develops-ai-powered-robots-to-automate-fashion-returns/107641/",
+      note: "Based in Madrid, per the article. Rejected without a register search."
+    },
+    {
+      name: "Vertical Oceans",
+      reason: "not-german",
+      checked: "2026-12-14",
+      source: "https://agfundernews.com/vertical-oceans-plans-28m-high-tech-shrimp-farm-in-ireland-as-physical-ai-gains-traction",
+      note: "Plans a shrimp farm in Ireland, per the article, and names no German company. Rejected without a register search."
+    },
+    {
+      name: "Pudu Robotics",
+      reason: "not-german",
+      checked: "2026-12-14",
+      source: "https://roboticsandautomationnews.com/2026/11/18/pudu-robotics-rides-the-tidal-wave-of-chinas-ai-revolution/107193/",
+      note: "A Shenzhen company, per the article. Rejected without a register search."
+    },
+    {
+      name: "scaile",
+      reason: "out-of-scope",
+      legalName: "SCAILE TECHNOLOGIES GmbH",
+      register: "Amtsgericht Hamburg HRB 191310",
+      registered: "2025-03-18",
+      checked: "2026-12-14",
+      source: "https://www.hamburg-startups.net/premium-gruppe-von-axel-springer-beteiligt-sich-an-scaile/",
+      note: "A done-for-you service for visibility in AI search: it works inside the client's marketing team and writes its content. A marketing agency, not a technology product."
     }
   ],
   // Named in a source as a young German tech startup, but not yet checked. The next
@@ -656,54 +687,6 @@ const NEW_STARTUP_REVIEW = {
       website: "https://termalio.de",
       source: "https://startupcity.hamburg/startups-ecosystem/termalio",
       found: "2026-11-07"
-    },
-    {
-      name: "Anori Tech",
-      city: "Hamburg",
-      note: "sector guess: industrial; from Hamburg Startups",
-      website: "https://anoritech.com/",
-      source: "https://www.hamburg-startups.net/anori-tech-sichert-sich-855-000-euro-in-pre-seed-runde/",
-      found: "2026-12-09",
-      legalName: "Anori Tech GmbH",
-      register: "Amtsgericht Hamburg HRB 195802",
-      registered: "2025-11-28",
-      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/hh/Hamburg/HRB/195802/Anori-Tech-UG-haftungsbeschraenkt",
-      imprint: "https://anoritech.com/impressum.html"
-    },
-    {
-      name: "Neuryn Robotics",
-      city: "Madrid",
-      note: "sector guess: robotics; from Robotics & Automation News; the imprint could not be read (probably drawn by JavaScript)",
-      website: "https://neurynrobotics.com/",
-      source: "https://roboticsandautomationnews.com/2026/11/25/neuryn-robotics-develops-ai-powered-robots-to-automate-fashion-returns/107641/",
-      found: "2026-12-09"
-    },
-    {
-      name: "Vertical Oceans",
-      note: "sector guess: agriculture; from AgFunderNews; the imprint could not be read (probably drawn by JavaScript)",
-      website: "https://shop.verticaloceans.blue/",
-      source: "https://agfundernews.com/vertical-oceans-plans-28m-high-tech-shrimp-farm-in-ireland-as-physical-ai-gains-traction",
-      found: "2026-12-09"
-    },
-    {
-      name: "Pudu Robotics",
-      note: "sector guess: robotics; from Robotics & Automation News; the imprint could not be read (probably drawn by JavaScript)",
-      website: "https://www.pudurobotics.com/en",
-      source: "https://roboticsandautomationnews.com/2026/11/18/pudu-robotics-rides-the-tidal-wave-of-chinas-ai-revolution/107193/",
-      found: "2026-12-09"
-    },
-    {
-      name: "scaile",
-      city: "Hamburg",
-      note: "sector guess: ai_ml; from Hamburg Startups",
-      website: "https://scaile.tech/de",
-      source: "https://www.hamburg-startups.net/premium-gruppe-von-axel-springer-beteiligt-sich-an-scaile/",
-      found: "2026-12-09",
-      legalName: "SCAILE TECHNOLOGIES GmbH",
-      register: "Amtsgericht Hamburg HRB 191310",
-      registered: "2025-03-18",
-      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/hh/Hamburg/HRB/191310/SCAILE-TECHNOLOGIES-GmbH",
-      imprint: "https://scaile.tech/de/legal/imprint"
     },
     {
       name: "Qynara",

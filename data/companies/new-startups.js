@@ -489,6 +489,23 @@ const NEW_STARTUPS = [
         note: "In the 2026 cohort of GROW in RLP, the Rhineland-Palatinate state accelerator" },
     ],
   },
+  {
+    name: "Anori Tech", city: "Hamburg", state: "hamburg",
+    lat: 53.580222, lng: 9.88397,
+    address: "Luruper Hauptstraße 1, 22547 Hamburg",
+    sector: "industrial", size: "startup", founded: 2025,
+    description: "Battery-management systems built from one standard hardware platform and configured in software for each maker's cells, voltages and interfaces.",
+    website: "https://anoritech.com",
+    legalName: "Anori Tech GmbH", register: "Amtsgericht Hamburg HRB 195802", registered: "2025-11-28",
+    status: "active", verified: "2026-12-14",
+    sources: [
+      { type: "register", url: "https://www.online-handelsregister.de/handelsregisterauszug/hh/Hamburg/HRB/195802/Anori-Tech-UG-haftungsbeschraenkt",
+        note: "First entry 2025-11-28 as Anori Tech UG (haftungsbeschränkt), Amtsgericht Hamburg HRB 195802" },
+      { type: "company", url: "https://anoritech.com/impressum.html", note: "Imprint names Anori Tech GmbH, HRB 195802" },
+      { type: "press", url: "https://www.hamburg-startups.net/anori-tech-sichert-sich-855-000-euro-in-pre-seed-runde/",
+        note: "Founded in Hamburg in November 2025; €855k pre-seed in November 2026, plus €150k from IFB InnRampUp" },
+    ],
+  },
 
   // ── SOFTWARE & TECH ────────────────────────────────────────────────────────
   {
