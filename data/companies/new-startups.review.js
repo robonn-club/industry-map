@@ -711,6 +711,26 @@ const NEW_STARTUP_REVIEW = {
       website: "https://qynara.de/",
       source: "https://www.hamburg-startups.net/das-startup-qynara-steht-fuer-den-innovationsstandort-altona/",
       found: "2026-12-09"
+    },
+    {
+      name: "Acturo",
+      city: "Hamburg",
+      note: "sector guess: ai_ml; from Hamburg Startups",
+      website: "https://acturo-ai.com/",
+      source: "https://www.hamburg-startups.net/frisches-geld-fuer-acturo-und-trip-panda/",
+      found: "2026-12-16",
+      legalName: "AEDIL GmbH",
+      register: "Amtsgericht Hamburg HRB 201862",
+      registered: "2026-10-09",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/hh/Hamburg/HRB/201862/AEDIL-GmbH",
+      imprint: "https://acturo-ai.com/impressum"
+    },
+    {
+      name: "Trip-Panda",
+      note: "sector guess: ai_ml; from Hamburg Startups; the site could not be read (HTTP 403)",
+      website: "https://trip-panda.com/",
+      source: "https://www.hamburg-startups.net/frisches-geld-fuer-acturo-und-trip-panda/",
+      found: "2026-12-16"
     }
   ]
 };
