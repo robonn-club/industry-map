@@ -7,7 +7,7 @@ company or research institute** as one entry in a data file.
 
 Open the file in [`data/companies/`](data/companies/) that matches the company's size
 (`global.js`, `big.js`, `mid.js`, or `startup.js`), copy an existing entry, and paste it into the
-right sector block. A company founded in the last three years goes in `new-startups.js`
+right sector block. An NRW company founded in the last three years goes in `new-startups.js`
 instead, with its evidence: see [Add a new startup](#add-a-new-startup).
 
 ```js
@@ -22,41 +22,42 @@ instead, with its evidence: see [Add a new startup](#add-a-new-startup).
 
 ## Add a new startup
 
-A tech startup founded in Germany in the last three years goes in
+A tech startup founded in North Rhine-Westphalia (NRW) in the last three years goes in
 [`data/companies/new-startups.js`](data/companies/new-startups.js), whatever its size. That file
 feeds the **Startups** page ([`startups.html`](startups.html)). Its entries carry more than a
-regular one, because anyone should be able to check the claim "founded in the last three years":
+regular one, because anyone should be able to check the claim "founded in the last three years".
+A startup from another state goes in the file for its size, like any other company.
 
 ```js
 {
-  name: "Example Robotics", city: "Munich", state: "bavaria",
-  lat: 48.1374, lng: 11.5755,
-  address: "Musterstraße 1, 80331 München",          // from the company's imprint
+  name: "Example Robotics", city: "Bonn", state: "nrw",
+  lat: 50.7374, lng: 7.0982,
+  address: "Musterstraße 1, 53111 Bonn",             // from the company's imprint
   sector: "robotics", size: "startup", founded: 2025, // founded only if a source says so
   description: "One concise sentence on what they build.",
   website: "https://example.com",
   legalName: "Example Robotics GmbH",
-  register: "Amtsgericht München HRB 123456",
+  register: "Amtsgericht Bonn HRB 12345",            // at an NRW court
   registered: "2025-03-14",                           // first entry in the commercial register
   status: "active", verified: "2026-10-05",           // the day you checked all of this
   sources: [
-    { type: "register",  url: "https://www.northdata.de/…", note: "First entry 2025-03-14, Amtsgericht München HRB 123456" },
+    { type: "register",  url: "https://www.northdata.de/…", note: "First entry 2025-03-14, Amtsgericht Bonn HRB 12345" },
     { type: "company",   url: "https://example.com/impressum", note: "Imprint names Example Robotics GmbH" },
     { type: "press",     url: "https://…", note: "Founded 2025; €2M pre-seed" },
   ],
 },
 ```
 
-Read **[NEW-STARTUPS.md](NEW-STARTUPS.md)** before you add one. It defines a tech startup,
-explains why the window runs on the register date rather than the founding year, and sets out the
-five-step check. In short: the register entry must fall in the last three years, the company's
-own imprint must name the same legal entity, and one independent source (press, university,
-investor) must confirm what the company does. If a startup fails a step, add it with the reason
-to the `rejected` list in [`new-startups.review.js`](data/companies/new-startups.review.js), so
-nobody checks it again.
+Read **[NEW-STARTUPS.md](NEW-STARTUPS.md)** before you add one. It defines a tech startup, explains
+why the window runs on the register date rather than the founding year, and sets out the five-step
+check. In short: an NRW court must hold the register entry, the entry must fall in the last three
+years, the company's own imprint must name the same legal entity, and one independent source (press,
+university, investor) must confirm what the company does. If a startup fails a step, add it with the
+reason to the `rejected` list in [`new-startups.review.js`](data/companies/new-startups.review.js),
+so nobody checks it again.
 
 Looking for somewhere to start? Every two weeks the finder opens a pull request, *New startups to
-review*, with new names from the startup press and most of the legwork done. Checking those is
+review*, with new NRW names and most of the legwork done. Checking those is
 the quickest way to help: see [New names every two weeks](NEW-STARTUPS.md#new-names-every-two-weeks).
 
 **Never copy personal data from the register.** The register lists managing directors and

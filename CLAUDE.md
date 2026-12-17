@@ -24,7 +24,7 @@ and its data are JS constants in `data/`.
 ## Sections to open for a task
 
 - Add a company or institute: `CONTRIBUTING.md`, *Add a company* and *Field reference*.
-- Add or reject a startup: `NEW-STARTUPS.md`, *How entries are collected and checked*.
+- Add or reject a startup (NRW only): `NEW-STARTUPS.md`, *How entries are collected and checked*.
 - Look for a new data source: `NEW-STARTUPS.md`, *Sources*. It lists what was already tried.
 - Change a page: `DEVELOPING.md`, *Project structure* and *Map & boundaries*.
 - Change a script: its section in `scripts/README.md`.

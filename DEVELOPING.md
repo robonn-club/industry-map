@@ -9,13 +9,13 @@ a company or lab, [CONTRIBUTING.md](CONTRIBUTING.md) is enough; the scripts are 
 - **200 companies and 100 university labs / research institutes** across 7 sectors,
   plotted on a precise vector map of Germany and its 16 states — every state has entries.
 - **A Startups page** ([`startups.html`](startups.html)) — tech startups founded in
-  Germany in the last three years, each checked against the commercial register, its own
-  imprint and an independent source. A timeline shows when each one was registered;
-  sector, state and text filters narrow the cards; every card opens its sources and
-  links to the map. The page also shows how complete the list is against the national
-  startup counts, and every candidate that was checked and left out. On the map these
-  startups wear a gold ring and link to their card. Every two weeks a script collects new
-  names from the startup press into a pull request for review. Method and sources:
+  North Rhine-Westphalia in the last three years, Bonn/Rhein-Sieg first, each checked
+  against the commercial register, its own imprint and an independent source. A timeline
+  shows when each one was registered; sector, area and text filters narrow the cards;
+  every card opens its sources and links to the map. The page also shows how complete
+  the list is against the NRW founding count, and every candidate that was checked and
+  left out. On the map these startups wear a gold ring and link to their card. Every two
+  weeks a script collects new names into a pull request for review. Method and sources:
   [NEW-STARTUPS.md](NEW-STARTUPS.md).
 - **A Pixel view** ([`pixel.html`](pixel.html)) — the same entries as buildings on a
   pixel-art model of Germany: height is headcount, roof and colour are the sector, stone
@@ -35,7 +35,7 @@ a company or lab, [CONTRIBUTING.md](CONTRIBUTING.md) is enough; the scripts are 
   sectors, type, Bundesland, origin city, radius and the open view
   (e.g. `?s=robotics&t=institute&r=bavaria&o=Munich&v=list`). `?c=<name>` opens the map
   on one entry; the Startups page keeps its own filters the same way
-  (`startups.html?s=robotics&r=bavaria`).
+  (`startups.html?s=robotics&a=Aachen`).
 
 ## Sectors are domains, not categories of organisation
 
@@ -70,25 +70,25 @@ js/pixel-sprites.js     # the Pixel view's buildings, generated from sector, siz
 data/
   companies/            # companies (7 sectors), split by size
     global.js  big.js  mid.js  startup.js
-    new-startups.js     # founded in the last 3 years, any size, with register entry + sources
+    new-startups.js     # NRW, founded in the last 3 years, any size, with register entry + sources
     new-startups.review.js  # rejected candidates, open leads
     new-startups.seen.json  # everything the finder has proposed, so it does not repeat itself
     index.js            # merges the company files into COMPANIES
   institutes.js         # research institutes & university labs
-  regions.js            # regional profiles
-  national.js           # startups founded in Germany per half-year and state: the baseline
+  regions.js            # regional profiles; for NRW also its register courts and Bonn/Rhein-Sieg
+  national.js           # startups founded in Germany and NRW per half-year: the baseline
   geo/                  # Germany state overlay (generated — run `npm run build:geo`)
     germany.js          # national outline (exact dissolve of the 16 states)
     bundeslaender.js    # the 16 states (interactive highlight layer)
     src/                # pristine source the build reads from
 scripts/
-  lib/data.mjs          # where the data files are, how scripts load them, the 3-year rule
+  lib/data.mjs          # where the data files are, how scripts load them, the new-startup rule
   query.mjs             # answers questions about the data: filters, counts, "is it known?" (+ .test.mjs)
   validate.mjs          # checks company/institute data (CI gate on every PR)
   check-links.mjs       # checks every `website` URL still resolves
   geocode.mjs           # snaps coordinates to the real OSM building footprint
   fetch-candidates.mjs  # drafts new entries from Wikidata for review (--since for new startups)
-  find-startups.mjs     # proposes new leads from the startup press (+ .test.mjs, npm test)
+  find-startups.mjs     # proposes new NRW leads from press and programmes (+ .test.mjs, npm test)
   new-startups.mjs      # coverage + maintenance report for the Startups page
   build-geo.mjs         # regenerates the geo/*.js layers from src/
   README.md             # what each script does and how they fit together

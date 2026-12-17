@@ -9,8 +9,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  SOURCES, addLeads, assess, cityFromText, classify, inlineText, judge, normName, normaliseCourt, olderThanWindow, pageText,
-  parseImprint, parseRegisterPage, readColumn, readTitleLinks, registerPages, renderCheck, renderReport, robotsAllow, seenFile,
+  SOURCES, addLeads, assess, cityFromText, classify, inlineText, isHomeCity, judge, namesNrwPlace, normName, normaliseCourt, olderThanWindow, outsideNrw, pageText,
+  parseImprint, parseRegisterPage, readColumn, readProfile, readTitleLinks, registerPages, renderCheck, renderReport, robotsAllow, seenFile,
   soundsForeign, statedFounding,
 } from "./find-startups.mjs";
 
@@ -199,6 +199,13 @@ test("a register number below a pre-window one is older than the window", () => 
   assert.equal(olderThanWindow(undefined, known, at), null);
 });
 
+test("a company that moved seat says nothing about the numbers at its new court", () => {
+  const known = [{ name: "Moved", register: "Amtsgericht Düsseldorf HRB 113755", movedFrom: "Amtsgericht Bochum HRB 20614", registered: "2023-02-27" }];
+  const at = "2023-12-17";
+  assert.equal(olderThanWindow("Amtsgericht Düsseldorf HRB 111144", known, at), null);
+  assert.equal(olderThanWindow("Amtsgericht Bochum HRB 20000", known, at).name, "Moved");
+});
+
 test("a register entry's page is addressed by state, court and number", () => {
   const base = "https://www.online-handelsregister.de/handelsregisterauszug";
   assert.deepEqual(registerPages("Amtsgericht Hamburg HRB 199171"), [`${base}/hh/Hamburg/HRB/199171`]);
@@ -260,6 +267,34 @@ test("judge: what rules a company out, and what still needs a person", () => {
   assert.match(out(imprint, { seenDate: "2024-09-02" }).problem, /only has a date field/);
   assert.match(out(imprint, {}).problem, /no register page/);
   assert.match(out({ problem: "the imprint could not be read" }, {}).problem, /could not be read/);
+
+  assert.match(out({ register: "Amtsgericht München HRB 900" }, {}).why, /outside NRW \(Amtsgericht München\)/, "the page covers NRW only");
+  assert.match(out({ register: "Amtsgericht Charlottenburg (Berlin) HRB 9 B" }, {}).why, /outside NRW/);
+});
+
+test("NRW: the register court decides, and an unknown court settles nothing", () => {
+  assert.equal(outsideNrw("Amtsgericht Bonn HRB 1"), null);
+  assert.equal(outsideNrw("Amtsgericht Siegburg HRB 1"), null);
+  assert.equal(outsideNrw("Amtsgericht Bad Oeynhausen HRB 1"), null);
+  assert.equal(outsideNrw("Amtsgericht Köln HRB 121273"), null);
+  assert.equal(outsideNrw("Amtsgericht Hamburg HRB 1"), "Hamburg");
+  assert.equal(outsideNrw("Amtsgericht Kempten (Allgäu) HRB 1"), "Kempten (Allgäu)");
+  assert.equal(outsideNrw("Amtsgericht Nirgendwo HRB 1"), null, "a court we do not know goes to a person");
+  assert.equal(outsideNrw(undefined), null);
+});
+
+test("without a register court, an NRW place must be named", () => {
+  assert.ok(namesNrwPlace("", "Das Kölner Startup aus Köln baut Roboter"));
+  assert.ok(namesNrwPlace("Sankt Augustin", ""));
+  assert.ok(namesNrwPlace(undefined, "A Cologne-based startup"));
+  assert.ok(namesNrwPlace("", "ein Startup aus NRW"));
+  assert.ok(!namesNrwPlace("Madrid", "Neuryn Robotics develops robots"));
+  assert.ok(!namesNrwPlace("", "Bonner Straße in München"), "a street name is not the city");
+});
+
+test("Bonn and the Rhein-Sieg-Kreis are the home area", () => {
+  for (const c of ["Bonn", "Sankt Augustin", "Siegburg", "Rheinbach", " Troisdorf "]) assert.ok(isHomeCity(c), c);
+  for (const c of ["Köln", "Euskirchen", "", undefined]) assert.ok(!isHomeCity(c), String(c));
 });
 
 test("the register page is read only when the imprint and our own data settle nothing", async () => {
@@ -373,6 +408,17 @@ test("names compare without legal form or punctuation", () => {
   assert.equal(normName("Foo Robotics GmbH"), normName("foo robotics"));
   assert.equal(normName("selbstfahrer."), "selbstfahrer");
   assert.equal(inlineText("Foo&nbsp;<b>Bar</b><br />Baz &amp; &#8222;Qux&#8220;"), "Foo Bar Baz & „Qux“");
+});
+
+test("a profile post is one startup: its title the name, its \"Website\" link the site", () => {
+  const post = (title, html) => ({ title: { rendered: title }, link: "https://accelerator.example/batch-9/foo/", content: { rendered: html } });
+  const batch = '<a href="https://accelerator.example/category/batch-9/">Batch #9</a><p>Roboter f\u00fcr die Pflege von \u00c4ckern</p>';
+  const [foo] = readProfile(post("Foo &amp; Bar GmbH", `${batch}<a href="http://www.foo.de"><strong>Website</strong></a>`));
+  assert.equal(foo.name, "Foo & Bar GmbH");
+  assert.equal(foo.website, "http://www.foo.de");
+  assert.match(foo.text, /Roboter/);
+  assert.equal(readProfile(post("Foo", `${batch}<a href="https://www.linkedin.com/company/foo/">Website</a>`))[0].website, "", "a LinkedIn page has no imprint");
+  assert.equal(readProfile(post("Foo", batch))[0].website, "");
 });
 
 test("every source says what it is and how to read it", () => {

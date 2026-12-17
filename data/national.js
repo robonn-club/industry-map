@@ -1,7 +1,8 @@
-// The national baseline the Startups page is measured against: startup foundings in
-// Germany, all sectors, as Startup-Verband and startupdetector count them. All three pages
-// load it. Update it each time the report series publishes a new half-year (January and
-// July); scripts/new-startups.mjs warns when it goes stale. Method: NEW-STARTUPS.md.
+// Startup foundings in Germany and in NRW, all sectors, as Startup-Verband and
+// startupdetector count them. The Startups page measures its list against `nrw`, and the
+// map's region panel shows `states`. All three pages load this file. Update it each time
+// the report series publishes a new half-year (January and July); scripts/new-startups.mjs
+// warns when it goes stale. Method: NEW-STARTUPS.md.
 
 const NATIONAL = {
   source: "Startup-Verband and startupdetector, “Next Generation – Startup-Neugründungen in Deutschland”, January–June 2026",
@@ -36,6 +37,19 @@ const NATIONAL = {
     saxony_anhalt: 20,
     thuringia: 18,
     mv: 17
+  },
+  // NRW's foundings over time, the denominator for the Startups page. The reports give NRW
+  // per year up to 2025 and per half-year since. Add each new report as its own key
+  // ("2026-H2", then "2027-H1" …): every period is prorated to the three-year window.
+  nrw: {
+    source: "Startup-Verband and startupdetector, “Next Generation” reports for 2024, 2025 and January–June 2026",
+    url: "https://startupverband.de/fileadmin/startupverband/mediaarchiv/research/Next_Generation_Report/Next_Generation_Startup-Neugruendungen_in_Deutschland_Jan_25_-_Dez_25.pdf",
+    periods: {
+      "2023": 413,       // 2024 report, page 4 (in brackets)
+      "2024": 494,       // 2024 report, page 4; 2025 report, page 4 (in brackets)
+      "2025": 658,       // 2025 report, page 4
+      "2026-H1": 539     // January–June 2026 report, page 5 (= states.nrw)
+    }
   },
   // The report's own top-10 sectors for the latest half-year (page 10). They are
   // not the map's seven domains, so they are context, not a denominator.

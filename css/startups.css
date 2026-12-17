@@ -211,6 +211,9 @@ body.startups-page {
   font-weight: 700;
   color: var(--brand);
 }
+.su-year-note { font: 600 0.72rem var(--f); color: var(--su-muted); }
+.su-home .su-year-title { color: var(--brand); }
+.su-empty-home { margin-top: 0; }
 .su-n {
   font: 700 0.7rem var(--f);
   color: var(--text-2);
@@ -412,8 +415,8 @@ body.startups-page {
 .rej-reason, .rej-note { color: var(--su-muted); }
 .rej-note { font-style: italic; }
 
-/* State comparison: paired thin bars per state, square at the baseline with a
-   rounded data-end, a 2px gap between the pair, both values labelled. */
+/* Where in NRW: one thin gold bar per area, square at the baseline with a
+   rounded data-end, its count and distance from Bonn labelled. */
 .cov-key {
   display: flex;
   flex-wrap: wrap;

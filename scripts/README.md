@@ -54,9 +54,10 @@ runs it on every PR touching `data/**` or `scripts/**`.
 Entries in `data/companies/new-startups.js` get a stricter pass: a register entry
 in the form `Amtsgericht <court> HRB <number>`, real `registered` and `verified`
 dates, sources of all three kinds (`register`, `company`, `press` or `institution`),
-a register number and website host used by no other entry, and nothing that is
-already on the rejected list in `new-startups.review.js`. Conditions that depend on
-today's date — an entry ageing out of the window, a check over a year old — are
+a register number and website host used by no other entry, a `state` that agrees with
+the register court about NRW, and nothing that is already on the rejected list in
+`new-startups.review.js`. One warning counts the entries outside NRW, which the page leaves out.
+Conditions that depend on today's date — an entry ageing out of the window, a check over a year old — are
 printed as warnings and never fail the run, so CI cannot turn red because a day passed.
 
 The national counts in `data/national.js` must load and hold half-years and states, because
@@ -171,8 +172,9 @@ node scripts/find-startups.mjs --check foo.de bar.ai   # check single companies,
 npm test                                       # its rules, offline, on made-up pages
 ```
 
-Reads the startup press, keeps the names inside the map's domains, reads each company's
-imprint for its legal name and register entry, looks up the first-entry date on
+Reads the startup press and the NRW programmes, keeps the names inside the map's domains,
+reads each company's imprint for its legal name and register entry, drops those registered
+outside NRW, looks up the first-entry date on
 online-handelsregister.de, and adds the best 20 to `leads` in `new-startups.review.js`.
 Everything it proposes goes into `new-startups.seen.json`, so a lead deleted in review does
 not come back. [NEW-STARTUPS.md](../NEW-STARTUPS.md#new-names-every-two-weeks)
@@ -180,7 +182,8 @@ explains what it reads and why, and how to review what it finds.
 
 `.github/workflows/find-startups.yml` runs it on the 1st and 15th of each month and opens
 one pull request. To follow another source, add it to `SOURCES`. Any public WordPress API
-works, and `readTitleLinks` handles ordinary articles as it is.
+works, and `readTitleLinks` handles ordinary articles as it is. Mark a source that covers NRW
+only with `nrw: true`, so its names need not mention a place.
 
 `--check` runs the same steps on websites you name. It prints one line each: the verdict, the
 name it is on file under, if any, then the legal name, city, register entry and the pages that
@@ -215,9 +218,9 @@ node scripts/new-startups.mjs --json   # machine-readable, for the workflow
 ```
 
 Answers the questions that keep the Startups page honest: how many are
-listed against the national count for the same three-year window, where the gaps
-are by state and sector, and what needs doing — entries that aged out (move them
-to the size file that fits), entries last verified over 180 days ago, national
+listed against the NRW count for the same three-year window, where in NRW they are and in
+which sectors, and what needs doing — entries outside NRW or aged out (move them
+to the size file that fits), entries last verified over 180 days ago, founding
 counts more than 270 days past their latest half-year, a finder that has added
 nothing for 45 days, and who ages out next.
 
