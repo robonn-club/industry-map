@@ -116,6 +116,12 @@ test("a number on its own line does not take the next line's letter as a suffix"
   assert.equal(parseImprint("Foo GmbH\nAmtsgericht München\nHRB 315627\nD").number, "HRB 315627");
 });
 
+test("an umlaut stored as two characters does not cut the court short", () => {
+  const facts = parseImprint(imprint("<p>Foo GmbH<br>Musterweg 3<br>80331 Mu\u0308nchen</p><p>Amtsgericht Mu\u0308nchen HRB 315627</p>"));
+  assert.equal(facts.register, "Amtsgericht München HRB 315627");
+  assert.equal(facts.city, "München");
+});
+
 test("words from the sentence around a court are not a court", () => {
   assert.equal(parseImprint("Foo GmbH\nRegister court: Commercial register HRB 53947").register, undefined);
   assert.equal(parseImprint("Foo GmbH\nAmtsgericht Local Court HRB 53947").register, undefined);

@@ -72,11 +72,13 @@ const ENTITIES = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", shy: "", ndash: "–", mdash: "—", copy: "©",
   auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", sect: "§", eacute: "é",
 };
+// Some sites store "ü" as "u" plus a separate accent, which cuts "Amtsgericht München" short
+// at "Mu", so every text leaves here with one character per letter (NFC).
 const decode = (s) => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, e) => {
   if (e[0] !== "#") return ENTITIES[e] ?? all;
   const code = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1);
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
-});
+}).normalize("NFC");
 
 // One line of running text, from a fragment of an article.
 export const inlineText = (html) =>
