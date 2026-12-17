@@ -98,6 +98,7 @@ scripts/
   find-startups.yml     # every two weeks: new names from the press -> one pull request
   new-startups.yml      # every two weeks: aged-out / due-for-recheck startups -> one issue
 NEW-STARTUPS.md         # what counts as a new startup, sources, checks, coverage
+CLAUDE.md               # for AI agents: which command answers which question, and the rules
 ```
 
 ## Map & boundaries
