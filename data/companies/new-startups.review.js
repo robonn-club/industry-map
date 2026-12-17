@@ -517,6 +517,57 @@ const NEW_STARTUP_REVIEW = {
   // at the sector and what is still open. It expects this array to stay the last thing in the file.
   leads: [
     {
+      name: "Crateflow",
+      city: "Worms",
+      note: "sector guess: software; AI stock and demand planning for manufacturers and wholesalers; from the appliedAI landscape, so an independent source is still missing",
+      website: "https://crateflow.ai/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "Crateflow GmbH",
+      register: "Amtsgericht Mainz HRB 53207",
+      registered: "2024-10-16",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/rp/Mainz/HRB/53207/Crateflow-GmbH",
+      imprint: "https://crateflow.ai/impressum"
+    },
+    {
+      name: "Conlio",
+      city: "Berlin",
+      note: "sector guess: software; AI freight auditing for shippers, carriers and forwarders, close to fintech, so check the scope; from the appliedAI landscape",
+      website: "https://conlio.com/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "Conlio Technologies GmbH",
+      register: "Amtsgericht Charlottenburg (Berlin) HRB 264425 B",
+      registered: "2024-06-04",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/be/Berlin-Charlottenburg/HRB/264425/Conlio-Technologies-GmbH",
+      imprint: "https://www.conlio.com/imprint"
+    },
+    {
+      name: "Kinnovia",
+      city: "Munich",
+      note: "sector guess: automotive; software for edge devices and vehicles; it also sells engineering, so check that the product comes first; from the appliedAI landscape",
+      website: "https://kinnovia.com/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "KINNOVIA GmbH",
+      register: "Amtsgericht Ingolstadt HRB 11807",
+      registered: "2024-06-03",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/by/Ingolstadt/HRB/11807/KINNOVIA-GmbH",
+      imprint: "https://kinnovia.com/contact"
+    },
+    {
+      name: "nexwise",
+      city: "Munich",
+      note: "sector guess: ai_ml; AI agents for complex industrial products, a spin-off of TUM; the register page has no date, but the number lies between two Munich entries inside the window; from the appliedAI landscape",
+      website: "https://nexwise.ai/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "nexwise GmbH",
+      register: "Amtsgericht München HRB 297978",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/by/Muenchen/HRB/297978/nexwise-GmbH",
+      imprint: "https://www.nexwise.ai/impressum"
+    },
+    {
       name: "Project-S",
       city: "Munich",
       note: "space safety and orbital intelligence; says it is Project-S Space and Beyond Technologies GmbH, founded in 2024, but its imprint could not be read and no register page turned up",
