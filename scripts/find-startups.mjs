@@ -28,15 +28,13 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const REVIEW_FILE = "data/companies/new-startups.review.js";
-const SEEN_FILE = "data/companies/new-startups.seen.json";
+import { join, resolve } from "node:path";
+import {
+  REVIEW_FILE, ROOT, SEEN_FILE, evaluate, isoDay, loadEntries, loadReview, loadSeen, windowStart as windowStartOn,
+} from "./lib/data.mjs";
 
 const LOOKBACK_DAYS = 35;   // longer than the gap between runs, so a failed run is caught up
 const MAX_PROPOSALS = 20;   // what one review sitting can check; the rest wait for the next run
-const WINDOW_YEARS = 3;
 const TIMEOUT_MS = 15000;
 const PAUSE_MS = 1000;      // between one company's site and the next
 const TEXT_LIMIT = 700;     // how much of an article the scope words are matched against: its opening
@@ -572,23 +570,10 @@ export function judge(imprint, first, known, windowStart) {
 
 // ── The dataset ───────────────────────────────────────────────────────────────
 
-const load = (file, varName) =>
-  new Function(`${readFileSync(join(ROOT, file), "utf8")};return ${varName};`)();
-
-// Keep in step with `sources` in scripts/validate.mjs.
 function loadKnown() {
-  const review = load(REVIEW_FILE, "NEW_STARTUP_REVIEW");
-  const entries = [
-    ...load("data/companies/global.js", "COMPANIES_GLOBAL"),
-    ...load("data/companies/big.js", "COMPANIES_BIG"),
-    ...load("data/companies/mid.js", "COMPANIES_MID"),
-    ...load("data/companies/startup.js", "COMPANIES_STARTUP"),
-    ...load("data/companies/new-startups.js", "NEW_STARTUPS"),
-    ...load("data/institutes.js", "INSTITUTES"),
-    ...review.rejected,
-    ...review.leads,
-  ];
-  const seen = JSON.parse(readFileSync(join(ROOT, SEEN_FILE), "utf8"));
+  const review = loadReview();
+  const entries = [...loadEntries(), ...review.rejected, ...review.leads];
+  const seen = loadSeen();
   const names = new Set();
   const hosts = new Set();
   const registers = new Map();
@@ -615,7 +600,7 @@ export function addLeads(src, leads) {
   const body = m[2].trimEnd();
   const added = leads.map(leadSource).join(",\n");
   const next = src.slice(0, m.index) + m[1] + (body ? `${body},\n` : "\n") + added + m[3];
-  const count = (s) => new Function(`${s};return NEW_STARTUP_REVIEW.leads.length;`)();
+  const count = (s) => evaluate(s, "NEW_STARTUP_REVIEW").leads.length;
   if (count(next) !== count(src) + leads.length) throw new Error(`${REVIEW_FILE}: leads were not added cleanly`);
   return next;
 }
@@ -709,10 +694,9 @@ async function main() {
   }
 
   const now = new Date();
-  const iso = (d) => d.toISOString().slice(0, 10);
-  const today = iso(now);
-  const since = sinceArg ?? iso(new Date(now.getTime() - LOOKBACK_DAYS * 864e5));
-  const windowStart = iso(new Date(Date.UTC(now.getUTCFullYear() - WINDOW_YEARS, now.getUTCMonth(), now.getUTCDate())));
+  const today = isoDay(now);
+  const since = sinceArg ?? isoDay(new Date(now.getTime() - LOOKBACK_DAYS * 864e5));
+  const windowStart = windowStartOn(now);
   const known = loadKnown();
 
   // 1. Read the sources. One that fails is reported and the rest carry on.

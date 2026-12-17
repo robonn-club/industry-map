@@ -1,6 +1,6 @@
 # Scripts
 
-Seven small Node scripts, no build step and no dependencies beyond `mapshaper`
+Small Node scripts, no build step and no dependencies beyond `mapshaper`
 (used only by `build:geo`). All of them assume **Node 18+** for global `fetch`;
 CI pins Node 22.
 
@@ -38,10 +38,10 @@ already on the rejected list in `new-startups.review.js`. Conditions that depend
 today's date — an entry ageing out of the window, a check over a year old — are
 printed as warnings and never fail the run, so CI cannot turn red because a day passed.
 
-Its `sources` array is the canonical list of where entity data lives. **When that
-list changes, update `check-links.mjs`, `fetch-candidates.mjs` and `geocode.mjs`
-to match** — each keeps its own copy, and each fails quietly if the paths drift.
-`find-startups.mjs` keeps one too, and stops with an error if a file is missing.
+`lib/data.mjs` holds the list of files with map entries, and every script loads the
+data through it. **When a data file moves, change `SOURCES` there and nowhere else.** A
+file that cannot be read stops each script with the file's name. `lib/data.mjs` also
+holds the three-year rule for the scripts; `js/common.js` holds it for the pages.
 
 ## `check-links.mjs`
 
@@ -188,8 +188,8 @@ to the size file that fits), entries last verified over 180 days ago, national
 counts more than 270 days past their latest half-year, a finder that has added
 nothing for 45 days, and who ages out next.
 
-It computes the window the same way `js/common.js` does, so the report and the page
-always agree. It never edits data and never contacts the commercial register:
+It takes the window from `lib/data.mjs`, which follows the rule in `js/common.js`, so
+the report and the page agree. It never edits data and never contacts the commercial register:
 register checks stay manual, because the register's terms cap retrievals at 60 an
 hour and warn against automated access. `.github/workflows/new-startups.yml`
 runs it every two weeks and keeps one issue, *New startups: maintenance due*, up to date.

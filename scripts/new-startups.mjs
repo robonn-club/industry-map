@@ -21,45 +21,31 @@
 // come from scripts/find-startups.mjs.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { NEW_FILE, isNew, isoDay, leavesWindow, load, loadReview, loadSeen, windowStart } from "./lib/data.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const JSON_OUT = process.argv.includes("--json");
 
-const WINDOW_YEARS = 3;
 const RECHECK_DAYS = 180;         // re-verify every entry about twice a year
 const NATIONAL_STALE_DAYS = 270;  // a half-year report is due every ~6 months
 const SOON_DAYS = 90;             // "ages out within" horizon
 const FINDER_STALE_DAYS = 45;     // three runs of the two-weekly finder with nothing merged
 
-const load = (file, varName) =>
-  new Function(`${readFileSync(join(ROOT, file), "utf8")};return ${varName};`)();
-
-const NEW = load("data/companies/new-startups.js", "NEW_STARTUPS");
-const REVIEW = load("data/companies/new-startups.review.js", "NEW_STARTUP_REVIEW");
-const FINDER = JSON.parse(readFileSync(join(ROOT, "data/companies/new-startups.seen.json"), "utf8"));
+const NEW = load(NEW_FILE, "NEW_STARTUPS");
+const REVIEW = loadReview();
+const FINDER = loadSeen();
 
 const DAY = 864e5;
-const iso = (d) => d.toISOString().slice(0, 10);
 const now = new Date();
-const today = iso(now);
-const since = iso(new Date(Date.UTC(now.getUTCFullYear() - WINDOW_YEARS, now.getUTCMonth(), now.getUTCDate())));
+const today = isoDay(now);
+const since = windowStart(now);
 const daysBetween = (a, b) => Math.max(0, (Date.parse(b) - Date.parse(a)) / DAY);
-const addYears = (day, n) => `${+day.slice(0, 4) + n}${day.slice(4)}`;
 
-// Same rule as js/common.js: new while the first register entry is inside the window
-// and the company's own stated founding year is not already older than it.
-const isNew = (e) => e.status !== "inactive" && e.registered >= since
-  && !(e.founded && e.founded < +since.slice(0, 4));
-
-const listed = NEW.filter(isNew);
-const agedOut = NEW.filter(e => e.status !== "inactive" && !isNew(e));
+const listed = NEW.filter(e => isNew(e, since));
+const agedOut = NEW.filter(e => e.status !== "inactive" && !isNew(e, since));
 const inactive = NEW.filter(e => e.status === "inactive");
 const overdue = listed.filter(e => daysBetween(e.verified, today) > RECHECK_DAYS);
 const soon = listed
-  .map(e => ({ e, leaves: addYears(e.registered, WINDOW_YEARS) }))
+  .map(e => ({ e, leaves: leavesWindow(e) }))
   .filter(({ leaves }) => daysBetween(today, leaves) <= SOON_DAYS)
   .sort((a, b) => a.leaves.localeCompare(b.leaves));
 const dateGaps = listed.filter(e => e.founded && e.founded !== +e.registered.slice(0, 4));
@@ -72,7 +58,7 @@ const halfRange = (k) => {
   const [y, h] = k.split("-");
   return h === "H1" ? [`${y}-01-01`, `${y}-07-01`] : [`${y}-07-01`, `${+y + 1}-01-01`];
 };
-const end = iso(new Date(Date.parse(today) + DAY));
+const end = isoDay(new Date(Date.parse(today) + DAY));
 let counted = 0;
 for (const k of keys) {
   const [s, e] = halfRange(k);

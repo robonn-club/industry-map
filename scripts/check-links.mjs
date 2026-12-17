@@ -27,12 +27,9 @@
 // Exits non-zero only when something is `dead`. No dependencies (Node 18+ fetch).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { ROOT, loadFiles } from "./lib/data.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes("--json");
 const CHANGED = argv.includes("--changed");
@@ -60,37 +57,14 @@ const DEAD_DNS = new Set(["ENOTFOUND"]);
 // Statuses where a different method or User-Agent might still succeed.
 const RETRYABLE = new Set([403, 405, 429, 500, 502, 503]);
 
-// Same loader and source list as scripts/validate.mjs — one definition of where
-// the data lives, so the two scripts can never disagree about what is on the map.
-function load(file, varName) {
-  try {
-    const src = readFileSync(join(ROOT, file), "utf8");
-    return new Function(`${src};return typeof ${varName}!=="undefined"?${varName}:null;`)();
-  } catch {
-    return null;
-  }
-}
-
-const SOURCES = [
-  ["data/companies/global.js", "COMPANIES_GLOBAL"],
-  ["data/companies/big.js", "COMPANIES_BIG"],
-  ["data/companies/mid.js", "COMPANIES_MID"],
-  ["data/companies/startup.js", "COMPANIES_STARTUP"],
-  ["data/companies/new-startups.js", "NEW_STARTUPS"],
-  ["data/institutes.js", "INSTITUTES"],
-];
-
 function collectEntries() {
-  const out = [];
-  for (const [file, varName] of SOURCES) {
-    const arr = load(file, varName);
-    if (arr == null) {
-      console.error(`✗ ${file}: could not load ${varName}`);
-      process.exit(2);
-    }
-    for (const e of arr) if (e?.website) out.push({ name: e.name, url: e.website, file });
+  try {
+    return loadFiles().flatMap(({ file, entries }) =>
+      entries.filter(e => e?.website).map(e => ({ name: e.name, url: e.website, file })));
+  } catch (e) {
+    console.error(`✗ ${e.message}`);
+    process.exit(2);
   }
-  return out;
 }
 
 // --changed: only the URLs this branch actually touched, so a one-company PR
