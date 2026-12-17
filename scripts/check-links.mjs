@@ -33,6 +33,9 @@ import { ROOT, loadFiles } from "./lib/data.mjs";
 const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes("--json");
 const CHANGED = argv.includes("--changed");
+// The counter rewrites one line, which only a terminal can do. In a CI log or an agent's
+// context it would pile up as hundreds of lines.
+const PROGRESS = !JSON_OUT && process.stderr.isTTY;
 const flagValue = (name, fallback) => {
   const i = argv.indexOf(name);
   return i !== -1 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : fallback;
@@ -169,11 +172,10 @@ async function main() {
       const r = await check(e.url);
       results.push({ ...e, ...r });
       done++;
-      // Progress on stderr so --json stdout stays clean and pipeable.
-      if (!JSON_OUT) process.stderr.write(`\r  checked ${done}/${entries.length}…`);
+      if (PROGRESS) process.stderr.write(`\r  checked ${done}/${entries.length}…`);
     }
   }));
-  if (!JSON_OUT) process.stderr.write("\r" + " ".repeat(32) + "\r");
+  if (PROGRESS) process.stderr.write("\r" + " ".repeat(32) + "\r");
 
   const by = (v) => results.filter((r) => r.verdict === v).sort((a, b) => a.file.localeCompare(b.file) || a.name.localeCompare(b.name));
   const dead = by("dead"), moved = by("moved"), unver = by("unverifiable"),
