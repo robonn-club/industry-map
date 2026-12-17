@@ -44,18 +44,25 @@ export const loadEntries = () => loadFiles().flatMap(f => f.entries);
 
 export const loadReview = () => load(REVIEW_FILE, "NEW_STARTUP_REVIEW");
 export const loadNational = () => load(NATIONAL_FILE, "NATIONAL");
+export const loadNrw = () => load("data/regions.js", "REGIONS").find(r => r.id === "nrw");
 export const loadSeen = () => JSON.parse(readFileSync(join(ROOT, SEEN_FILE), "utf8"));
 
-// ── The three-year window ─────────────────────────────────────────────────────
-// Same rule as isNewStartup in js/common.js: new while the first register entry is inside
-// the window and the company's own stated founding year is not already older than it.
+// ── NRW and the three-year window ─────────────────────────────────────────────
+// Same rule as isNewStartup in js/common.js: new while the company is in NRW, its first
+// register entry is inside the window and its own stated founding year is not already
+// older than it.
 
 const WINDOW_YEARS = 3;
+export const SCOPE_STATE = "nrw";
+
+// "Amtsgericht Köln HRB 121273" → "Köln"
+export const courtOf = (register) => (/^Amtsgericht (.+?) (?:HRB|HRA|GnR|PR|VR) /.exec(register ?? "") ?? [])[1] ?? "";
 
 export const isoDay = (d) => d.toISOString().slice(0, 10);
 export const addYears = (day, n) => `${+day.slice(0, 4) + n}${day.slice(4)}`;
 export const windowStart = (now = new Date()) =>
   isoDay(new Date(Date.UTC(now.getUTCFullYear() - WINDOW_YEARS, now.getUTCMonth(), now.getUTCDate())));
 export const leavesWindow = (e) => addYears(e.registered, WINDOW_YEARS);
-export const isNew = (e, since = windowStart()) => e.status !== "inactive" && e.registered >= since
+export const isNew = (e, since = windowStart()) => e.state === SCOPE_STATE && inWindow(e, since);
+export const inWindow = (e, since = windowStart()) => e.status !== "inactive" && e.registered >= since
   && !(e.founded && e.founded < +since.slice(0, 4));

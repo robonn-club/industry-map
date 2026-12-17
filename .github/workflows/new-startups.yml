@@ -1,7 +1,7 @@
 # Check on the Startups page every two weeks, the day after the finder: entries
-# that have aged out of the three-year window, entries due for re-verification,
-# national counts that are out of date, and a finder that has gone quiet. See
-# NEW-STARTUPS.md.
+# that have aged out of the three-year window or lie outside NRW, entries due
+# for re-verification, founding counts that are out of date, and a finder that
+# has gone quiet. See NEW-STARTUPS.md.
 #
 # Like links.yml it never fails a build. It keeps one issue current and closes
 # it when nothing is due, because a red X on a cron job gets ignored and a

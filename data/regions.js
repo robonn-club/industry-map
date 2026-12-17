@@ -43,7 +43,24 @@ const REGIONS = [
       "DeepL and igus show growing deep-tech presence",
       "CLAAS makes NRW an agricultural machinery export powerhouse"
     ],
-    connections: ["lower_saxony", "hesse", "bw"]
+    connections: ["lower_saxony", "hesse", "bw"],
+    // The Startups page covers NRW only (see NEW-STARTUPS.md). A startup belongs to
+    // NRW when its commercial-register court is one of these: the state's register
+    // courts, as the Handelsregister names them.
+    registerCourts: ["Aachen", "Arnsberg", "Bad Oeynhausen", "Bielefeld", "Bochum", "Bonn",
+      "Coesfeld", "Dortmund", "Duisburg", "Düren", "Düsseldorf", "Essen", "Gelsenkirchen",
+      "Gütersloh", "Hagen", "Hamm", "Iserlohn", "Kleve", "Köln", "Krefeld", "Lemgo",
+      "Mönchengladbach", "Münster", "Neuss", "Paderborn", "Recklinghausen", "Siegburg",
+      "Siegen", "Steinfurt", "Wesel", "Wuppertal"],
+    // Robonn's home area, listed first on the Startups page: Bonn and the 19 towns of
+    // the Rhein-Sieg-Kreis, which together make the IHK Bonn/Rhein-Sieg district.
+    homeArea: {
+      name: "Bonn/Rhein-Sieg",
+      cities: ["Bonn", "Alfter", "Bad Honnef", "Bornheim", "Eitorf", "Hennef", "Königswinter",
+        "Lohmar", "Meckenheim", "Much", "Neunkirchen-Seelscheid", "Niederkassel", "Rheinbach",
+        "Ruppichteroth", "Sankt Augustin", "Siegburg", "Swisttal", "Troisdorf", "Wachtberg",
+        "Windeck"],
+    },
   },
   {
     id: "lower_saxony",
