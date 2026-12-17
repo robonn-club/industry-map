@@ -59,6 +59,9 @@ already on the rejected list in `new-startups.review.js`. Conditions that depend
 today's date — an entry ageing out of the window, a check over a year old — are
 printed as warnings and never fail the run, so CI cannot turn red because a day passed.
 
+The national counts in `data/national.js` must load and hold half-years and states, because
+every page needs them.
+
 `lib/data.mjs` holds the list of files with map entries, and every script loads the
 data through it. **When a data file moves, change `SOURCES` there and nowhere else.** A
 file that cannot be read stops each script with the file's name. `lib/data.mjs` also

@@ -8,7 +8,8 @@ the page says so.**
 
 - Data: [`data/companies/new-startups.js`](data/companies/new-startups.js) (the startups)
   and [`data/companies/new-startups.review.js`](data/companies/new-startups.review.js)
-  (national baseline, every candidate checked and left out, open leads)
+  (every candidate checked and left out, open leads)
+- National counts: [`data/national.js`](data/national.js), the baseline the list is measured against
 - Finder: `node scripts/find-startups.mjs` ([new names every two weeks](#new-names-every-two-weeks))
 - Report: `node scripts/new-startups.mjs` (coverage, gaps, what needs doing)
 - Last full review: **2026-10-05**
@@ -263,7 +264,7 @@ leads. A state with no entries says so, next to its national count.
 | Every two weeks (automatic) | Entries aged out, entries due for re-check, stale national counts, a finder that has added nothing for 45 days | [`.github/workflows/new-startups.yml`](.github/workflows/new-startups.yml) keeps one issue, *New startups: maintenance due*, current, and closes it when nothing is due |
 | Weekly (automatic) | Every website still resolves | The existing link sweep covers this file too. A dead site is often the first sign a startup has closed |
 | Every ~180 days per entry | Re-check register status and imprint | Update `verified`; mark `inactive` with a note if deleted, in liquidation or insolvent |
-| January and July | Add the new *Next Generation* half-year to `national` in the review file | The report flags it once the latest half-year is over 270 days old |
+| January and July | Add the new *Next Generation* half-year to [`data/national.js`](data/national.js) | The report flags it once the latest half-year is over 270 days old |
 | Each expansion pass | Work through `leads`, then the states with no entries | Same five-step check; add rejects to the review file too |
 
 **Five more entries leave the window before the end of 2026** (last days: Hula 7 November,

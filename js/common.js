@@ -110,8 +110,7 @@ const fmtDay = iso => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]} ${is
 
 // The national baseline (Startup-Verband / startupdetector): half-year counts of
 // startups as they enter the commercial register, all sectors, plus a per-state
-// split of the latest half-year. Maintained in new-startups.review.js.
-const NATIONAL = NEW_STARTUP_REVIEW.national;
+// split of the latest half-year. NATIONAL comes from data/national.js, loaded first.
 const HALF_KEYS = Object.keys(NATIONAL.halfYears).sort();
 const halfRange = key => {
   const [y, h] = key.split('-');

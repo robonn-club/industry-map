@@ -16,7 +16,7 @@
 // old) are warnings, never errors: CI must not start failing because a day passed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { NEW_FILE, REVIEW_FILE, SOURCES, load, windowStart } from "./lib/data.mjs";
+import { NATIONAL_FILE, NEW_FILE, REVIEW_FILE, SOURCES, load, windowStart } from "./lib/data.mjs";
 
 const staged = process.argv.includes("--staged");
 
@@ -199,6 +199,11 @@ fresh.forEach((e, i) => {
   if (seen.has(key)) errors.push(`${at}: already on the map (${seen.get(key)}) — remove the lead`);
   if (rejectedNames.has(key)) errors.push(`${at}: also on the rejected list — keep it in one place`);
 });
+
+// The national counts, which all three pages load before js/common.js.
+const national = tryLoad(NATIONAL_FILE, "NATIONAL");
+if (national && !Object.keys(national.halfYears ?? {}).length) errors.push(`${NATIONAL_FILE}: no half-years in "halfYears"`);
+if (national && !Object.keys(national.states ?? {}).length) errors.push(`${NATIONAL_FILE}: no states in "states"`);
 
 for (const w of warnings) console.warn("  ! " + w);
 if (errors.length) {

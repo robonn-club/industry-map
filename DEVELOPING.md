@@ -71,11 +71,12 @@ data/
   companies/            # companies (7 sectors), split by size
     global.js  big.js  mid.js  startup.js
     new-startups.js     # founded in the last 3 years, any size, with register entry + sources
-    new-startups.review.js  # national baseline, rejected candidates, open leads
+    new-startups.review.js  # rejected candidates, open leads
     new-startups.seen.json  # everything the finder has proposed, so it does not repeat itself
     index.js            # merges the company files into COMPANIES
   institutes.js         # research institutes & university labs
   regions.js            # regional profiles
+  national.js           # startups founded in Germany per half-year and state: the baseline
   geo/                  # Germany state overlay (generated — run `npm run build:geo`)
     germany.js          # national outline (exact dissolve of the 16 states)
     bundeslaender.js    # the 16 states (interactive highlight layer)

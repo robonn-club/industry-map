@@ -5,8 +5,8 @@
 //   node scripts/new-startups.mjs           report as Markdown (stdout)
 //   node scripts/new-startups.mjs --json    the same, machine-readable
 //
-// Reads data/companies/new-startups.js and new-startups.review.js and answers the
-// questions that keep the Startups page honest:
+// Reads data/companies/new-startups.js, new-startups.review.js and data/national.js, and
+// answers the questions that keep the Startups page honest:
 //
 //   • How many startups does the page hold, against how many were founded in
 //     Germany in the same three-year window (Startup-Verband / startupdetector)?
@@ -21,7 +21,7 @@
 // come from scripts/find-startups.mjs.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { NEW_FILE, isNew, isoDay, leavesWindow, load, loadReview, loadSeen, windowStart } from "./lib/data.mjs";
+import { NATIONAL_FILE, NEW_FILE, isNew, isoDay, leavesWindow, load, loadNational, loadReview, loadSeen, windowStart } from "./lib/data.mjs";
 
 const JSON_OUT = process.argv.includes("--json");
 
@@ -52,7 +52,7 @@ const dateGaps = listed.filter(e => e.founded && e.founded !== +e.registered.sli
 
 // National baseline for the window, as the app computes it: half-years prorated
 // by overlap, months not yet reported extrapolated from the latest daily rate.
-const nat = REVIEW.national;
+const nat = loadNational();
 const keys = Object.keys(nat.halfYears).sort();
 const halfRange = (k) => {
   const [y, h] = k.split("-");
@@ -121,7 +121,7 @@ const todo = [];
 if (agedOut.length) todo.push(`- **Aged out of the window** — move to the size file that fits: ${agedOut.map(e => `${e.name} (registered ${e.registered})`).join(", ")}`);
 if (overdue.length) todo.push(`- **Due for re-check** (last verified over ${RECHECK_DAYS} days ago): ${overdue.map(e => `${e.name} (${e.verified})`).join(", ")}`);
 if (report.finder.stale) todo.push(`- **The finder has added nothing for ${report.finder.ageDays} days** — review the open pull request *New startups to review*, or read the *Find startups* run log: a source may have changed`);
-if (report.national.stale) todo.push(`- **National counts are ${Math.round(nationalAgeDays)} days past their latest half-year (${keys[keys.length - 1]})** — add the newest report to new-startups.review.js`);
+if (report.national.stale) todo.push(`- **National counts are ${Math.round(nationalAgeDays)} days past their latest half-year (${keys[keys.length - 1]})** — add the newest report to ${NATIONAL_FILE}`);
 out.push(...(todo.length ? todo : ["- Nothing due."]), "");
 if (soon.length) out.push(`Ageing out within ${SOON_DAYS} days (last day in the window): ${soon.map(({ e, leaves }) => `${e.name} ${leaves}`).join(", ")}.`, "");
 

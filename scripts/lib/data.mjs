@@ -14,6 +14,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 export const NEW_FILE = "data/companies/new-startups.js";
 export const REVIEW_FILE = "data/companies/new-startups.review.js";
 export const SEEN_FILE = "data/companies/new-startups.seen.json";
+export const NATIONAL_FILE = "data/national.js";
 
 // Every file that puts entries on the map: [file, its constant, the size it holds].
 // new-startups.js and institutes.js hold any size.
@@ -42,6 +43,7 @@ export const loadFiles = () => SOURCES.map(([file, varName]) => ({ file, entries
 export const loadEntries = () => loadFiles().flatMap(f => f.entries);
 
 export const loadReview = () => load(REVIEW_FILE, "NEW_STARTUP_REVIEW");
+export const loadNational = () => load(NATIONAL_FILE, "NATIONAL");
 export const loadSeen = () => JSON.parse(readFileSync(join(ROOT, SEEN_FILE), "utf8"));
 
 // ── The three-year window ─────────────────────────────────────────────────────
