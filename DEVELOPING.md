@@ -83,6 +83,7 @@ data/
     src/                # pristine sources the build reads from
 scripts/
   lib/data.mjs          # where the data files are, how scripts load them, the 3-year rule
+  query.mjs             # answers questions about the data: filters, counts, "is it known?" (+ .test.mjs)
   validate.mjs          # checks company/institute data (CI gate on every PR)
   check-links.mjs       # checks every `website` URL still resolves
   geocode.mjs           # snaps coordinates to the real OSM building footprint

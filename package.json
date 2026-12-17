@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build:geo": "node scripts/build-geo.mjs",
+    "query": "node scripts/query.mjs",
     "validate": "node scripts/validate.mjs",
     "check:links": "node scripts/check-links.mjs",
     "test": "node --test scripts/*.test.mjs"

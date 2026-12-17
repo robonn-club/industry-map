@@ -89,7 +89,7 @@ export const pageText = (html) => decode(html
   .replace(/<[^>]+>/g, " "))
   .replace(/[ \t ]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{2,}/g, "\n").trim();
 
-const hostOf = (url) => {
+export const hostOf = (url) => {
   try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; }
 };
 
@@ -309,7 +309,7 @@ const registerParts = (register) => {
   const m = String(register ?? "").match(/^Amtsgericht (.+?) (HRB|HRA|GnR|PR|VR) (\d+)/);
   return m ? { court: m[1], kind: m[2], number: +m[3] } : null;
 };
-const registerKey = (register) => register.replace(/ [A-Z]{1,2}$/, "");
+export const registerKey = (register) => register.replace(/ [A-Z]{1,2}$/, "");
 export function olderThanWindow(register, known, windowStart) {
   const me = registerParts(register);
   if (!me) return null;

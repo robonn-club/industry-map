@@ -10,6 +10,7 @@ or a review pass through a `_candidates` file.
 
 | Script | npm | What it does |
 |---|---|---|
+| `query.mjs` | `npm run query` | Answers questions about the dataset without opening its files. |
 | `validate.mjs` | `npm run validate` | Checks the dataset. Run before every PR. |
 | `check-links.mjs` | — | Checks every `website` URL still resolves. |
 | `geocode.mjs` | — | Snaps coordinates to the real OSM building footprint. |
@@ -17,6 +18,26 @@ or a review pass through a `_candidates` file.
 | `find-startups.mjs` | — | Proposes new leads for the Startups page from the startup press. |
 | `new-startups.mjs` | — | Coverage and maintenance report for the Startups page. |
 | `build-geo.mjs` | `npm run build:geo` | Regenerates `data/geo/*.js` from `data/geo/src/`. |
+
+## `query.mjs`
+
+```bash
+node scripts/query.mjs --state bavaria --sector agriculture   # entries, one per line
+node scripts/query.mjs --text drones                          # words in name or description
+node scripts/query.mjs --new --count state                    # how many, by any field
+node scripts/query.mjs --show "Fuzzware"                      # one entry in full, with file:line
+node scripts/query.mjs --known "Interloom" franka.de          # on the map, rejected, a lead, or seen?
+```
+
+Use it before you open a data file. The files hold about 160,000 characters, and most
+questions need one line of them. Run it without options for all filters and output formats.
+
+**`--known` comes first when you research a startup.** It compares name, legal name,
+website and register entry with the map, the rejected list, the leads and everything the
+finder has seen, and it gives the reason. It matches names the way `find-startups.mjs` does.
+
+A list stops after 40 entries and says how many are left; `--limit` changes that. A
+misspelt state, sector or field is an error that lists the valid values.
 
 ## `validate.mjs`
 
