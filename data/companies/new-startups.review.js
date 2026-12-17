@@ -1,63 +1,11 @@
-// What the Startups page (startups.html) is measured against, and every candidate that
-// was checked and left out. Coverage is a number, not an impression, and nobody
-// has to re-research a startup that was already ruled out. NEW-STARTUPS.md explains
-// the method; scripts/new-startups.mjs turns this into a coverage report.
+// Every candidate for the Startups page (startups.html) that was checked and left out,
+// and the open leads, so nobody has to re-research a startup that was already ruled out.
+// NEW-STARTUPS.md explains the method; scripts/new-startups.mjs reports on the list.
+// The national counts the list is measured against are in data/national.js.
 
 const NEW_STARTUP_REVIEW = {
   // The day the last full review pass finished (every entry and rejection checked).
   reviewed: "2026-10-05",
-  // The national baseline. Update it each time the report series publishes a new
-  // half-year (January and July); scripts/new-startups.mjs warns when it goes stale.
-  national: {
-    source: "Startup-Verband and startupdetector, “Next Generation – Startup-Neugründungen in Deutschland”, January–June 2026",
-    url: "https://startupverband.de/media/file/rs-nextgenerationstartupneugruendungenh12026",
-    published: "2026-07",
-    definition: "New entries in German commercial registers, screened by hand for an innovative product and/or strong growth potential; about 3% of all new entries qualify. Counted when registered, all sectors.",
-    // Startup foundings per half-year, all sectors (report chart, page 3).
-    halfYears: {
-      "2023-H1": 1111,
-      "2023-H2": 1201,
-      "2024-H1": 1384,
-      "2024-H2": 1382,
-      "2025-H1": 1557,
-      "2025-H2": 2011,
-      "2026-H1": 3053
-    },
-    // Startup foundings per Bundesland in the latest half-year (page 5).
-    states: {
-      bavaria: 626,
-      nrw: 539,
-      berlin: 429,
-      bw: 377,
-      hesse: 270,
-      hamburg: 212,
-      lower_saxony: 175,
-      saxony: 95,
-      brandenburg: 80,
-      rhineland_palatinate: 76,
-      schleswig_holstein: 75,
-      bremen: 23,
-      saarland: 21,
-      saxony_anhalt: 20,
-      thuringia: 18,
-      mv: 17
-    },
-    // The report's own top-10 sectors for the latest half-year (page 10). They are
-    // not the map's seven domains, so they are context, not a denominator.
-    sectorsH1: {
-      Software: 844,
-      Medicine: 274,
-      Food: 181,
-      Media: 138,
-      Education: 136,
-      Industry: 128,
-      Advertising: 120,
-      Finance: 114,
-      HR: 108,
-      eCommerce: 108
-    },
-    aiShareH1: 0.34
-  },
   reasons: {
     "before-window": "First registered before the three-year window opened.",
     "not-german": "Not entered in a German commercial register.",
@@ -599,6 +547,57 @@ const NEW_STARTUP_REVIEW = {
   // public mirror settled it (all unconfirmed until the five-step check), `note` its guess
   // at the sector and what is still open. It expects this array to stay the last thing in the file.
   leads: [
+    {
+      name: "Crateflow",
+      city: "Worms",
+      note: "sector guess: software; AI stock and demand planning for manufacturers and wholesalers; from the appliedAI landscape, so an independent source is still missing",
+      website: "https://crateflow.ai/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "Crateflow GmbH",
+      register: "Amtsgericht Mainz HRB 53207",
+      registered: "2024-10-16",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/rp/Mainz/HRB/53207/Crateflow-GmbH",
+      imprint: "https://crateflow.ai/impressum"
+    },
+    {
+      name: "Conlio",
+      city: "Berlin",
+      note: "sector guess: software; AI freight auditing for shippers, carriers and forwarders, close to fintech, so check the scope; from the appliedAI landscape",
+      website: "https://conlio.com/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "Conlio Technologies GmbH",
+      register: "Amtsgericht Charlottenburg (Berlin) HRB 264425 B",
+      registered: "2024-06-04",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/be/Berlin-Charlottenburg/HRB/264425/Conlio-Technologies-GmbH",
+      imprint: "https://www.conlio.com/imprint"
+    },
+    {
+      name: "Kinnovia",
+      city: "Munich",
+      note: "sector guess: automotive; software for edge devices and vehicles; it also sells engineering, so check that the product comes first; from the appliedAI landscape",
+      website: "https://kinnovia.com/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "KINNOVIA GmbH",
+      register: "Amtsgericht Ingolstadt HRB 11807",
+      registered: "2024-06-03",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/by/Ingolstadt/HRB/11807/KINNOVIA-GmbH",
+      imprint: "https://kinnovia.com/contact"
+    },
+    {
+      name: "nexwise",
+      city: "Munich",
+      note: "sector guess: ai_ml; AI agents for complex industrial products, a spin-off of TUM; the register page has no date, but the number lies between two Munich entries inside the window; from the appliedAI landscape",
+      website: "https://nexwise.ai/",
+      source: "https://www.appliedai-institute.de/ressourcen/ai-startups-deutschland/",
+      found: "2026-12-17",
+      legalName: "nexwise GmbH",
+      register: "Amtsgericht München HRB 297978",
+      registerPage: "https://www.online-handelsregister.de/handelsregisterauszug/by/Muenchen/HRB/297978/nexwise-GmbH",
+      imprint: "https://www.nexwise.ai/impressum"
+    },
     {
       name: "Project-S",
       city: "Munich",

@@ -116,7 +116,7 @@ there now.
 ## Scope
 
 **Germany-first**: worldwide audience, German dataset. The validator's German bounding box
-stays. `data/geo/world.js` is still produced by the build but never rendered — safe to drop.
+stays.
 
 ## Coverage
 

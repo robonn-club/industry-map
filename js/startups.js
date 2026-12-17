@@ -1,7 +1,7 @@
 // The startups page (startups.html): tech startups founded in Germany in the
 // last three years, each with its register entry and sources, followed by how
-// complete the list is. The data is data/companies/new-startups.js and
-// new-startups.review.js; the sector palette, escaping, the roles link and the
+// complete the list is. The data is data/companies/new-startups.js,
+// new-startups.review.js and data/national.js; the sector palette, escaping, the roles link and the
 // three-year rule come from js/common.js, shared with the map.
 // Method: NEW-STARTUPS.md.
 

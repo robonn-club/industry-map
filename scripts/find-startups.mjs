@@ -6,6 +6,8 @@
 //   node scripts/find-startups.mjs --write         add the proposals to the review file
 //   node scripts/find-startups.mjs --report FILE   also write the summary to FILE
 //   node scripts/find-startups.mjs --since DATE    look further back than LOOKBACK_DAYS
+//   node scripts/find-startups.mjs --check URL...  read these companies' imprints and register
+//                                                  pages only: one line each, nothing written
 //
 // It reads the startup press (SOURCES below), keeps the names that fall inside the
 // map's seven domains, reads each company's own imprint for its legal entity and register
@@ -28,15 +30,13 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const REVIEW_FILE = "data/companies/new-startups.review.js";
-const SEEN_FILE = "data/companies/new-startups.seen.json";
+import { join, resolve } from "node:path";
+import {
+  REVIEW_FILE, ROOT, SEEN_FILE, evaluate, isoDay, loadEntries, loadReview, loadSeen, windowStart as windowStartOn,
+} from "./lib/data.mjs";
 
 const LOOKBACK_DAYS = 35;   // longer than the gap between runs, so a failed run is caught up
 const MAX_PROPOSALS = 20;   // what one review sitting can check; the rest wait for the next run
-const WINDOW_YEARS = 3;
 const TIMEOUT_MS = 15000;
 const PAUSE_MS = 1000;      // between one company's site and the next
 const TEXT_LIMIT = 700;     // how much of an article the scope words are matched against: its opening
@@ -72,11 +72,13 @@ const ENTITIES = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", shy: "", ndash: "–", mdash: "—", copy: "©",
   auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", sect: "§", eacute: "é",
 };
+// Some sites store "ü" as "u" plus a separate accent, which cuts "Amtsgericht München" short
+// at "Mu", so every text leaves here with one character per letter (NFC).
 const decode = (s) => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, e) => {
   if (e[0] !== "#") return ENTITIES[e] ?? all;
   const code = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1);
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
-});
+}).normalize("NFC");
 
 // One line of running text, from a fragment of an article.
 export const inlineText = (html) =>
@@ -91,7 +93,7 @@ export const pageText = (html) => decode(html
   .replace(/<[^>]+>/g, " "))
   .replace(/[ \t ]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{2,}/g, "\n").trim();
 
-const hostOf = (url) => {
+export const hostOf = (url) => {
   try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; }
 };
 
@@ -212,7 +214,9 @@ const NOT_A_STARTUP = /\b(?:Ventures?|Capital|Partners|Summit|Conference|Awards?
 
 // ── The imprint ───────────────────────────────────────────────────────────────
 
-const REGISTER_NUMBER = /\b(HR ?[AB]|GnR)\b[\s.:#\-–]*(?:Nr\.?|Nummer|No\.?|Number)?[\s.:#]*(\d{2,7})(?: (B|P|CB|FF|NP|HL|KI|FL|PI|HB)\b)?/;
+// Some imprints write the number in groups: "HRB 23 11 06". Read only up to the first gap, it
+// would look like a very old company and be left out.
+const REGISTER_NUMBER = /\b(HR ?[AB]|GnR)\b[\s.:#\-–]*(?:Nr\.?|Nummer|No\.?|Number)?[\s.:#]*(\d{1,3}(?:[ .]\d{2,3}){1,2}(?!\d)|\d{2,7})(?: (B|P|CB|FF|NP|HL|KI|FL|PI|HB)\b)?/;
 const REGISTER_NUMBER_WORDED = /\b(?:Handelsregister|Register)[- ]?(?:nummer|nr\.?|number|no\.?)[\s.:#]*(?:HRB[\s.:#]*)?(\d{3,7})\b/i;
 const COURT_WORDS = "Amtsgerichts?|Registergerichts?|Handelsregister|Register ?[Cc]ourt|Registry [Cc]ourt|Registration [Cc]ourt|Court of [Rr]egist\\w+|Local [Cc]ourt|District [Cc]ourt";
 const COURT_NAME = "(?:Bad )?[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?(?: ?\\([A-ZÄÖÜ][a-zäöüß]+\\)| (?:am|an der|im|in der) [A-ZÄÖÜ][a-zäöüß]+)?";
@@ -275,7 +279,7 @@ export function parseImprint(text) {
   const worded = reg ? null : text.match(REGISTER_NUMBER_WORDED);
   if (reg || worded) {
     const hit = reg ?? worded;
-    out.number = reg ? `${reg[1].replace(/\s/g, "").toUpperCase().replace("GNR", "GnR")} ${reg[2]}${reg[3] ? ` ${reg[3]}` : ""}` : `HRB ${worded[1]}`;
+    out.number = reg ? `${reg[1].replace(/\s/g, "").toUpperCase().replace("GNR", "GnR")} ${reg[2].replace(/\D/g, "")}${reg[3] ? ` ${reg[3]}` : ""}` : `HRB ${worded[1]}`;
     // A "B" after the number is how only Charlottenburg writes it, court named or not.
     const court = courtNear(text, hit.index) || (reg?.[3] === "B" ? "Berlin" : "");
     if (court) out.register = `Amtsgericht ${normaliseCourt(court)} ${out.number}`;
@@ -311,7 +315,7 @@ const registerParts = (register) => {
   const m = String(register ?? "").match(/^Amtsgericht (.+?) (HRB|HRA|GnR|PR|VR) (\d+)/);
   return m ? { court: m[1], kind: m[2], number: +m[3] } : null;
 };
-const registerKey = (register) => register.replace(/ [A-Z]{1,2}$/, "");
+export const registerKey = (register) => register.replace(/ [A-Z]{1,2}$/, "");
 export function olderThanWindow(register, known, windowStart) {
   const me = registerParts(register);
   if (!me) return null;
@@ -570,25 +574,25 @@ export function judge(imprint, first, known, windowStart) {
   return { problem, ...(first.registerPage ? { registerPage: first.registerPage } : {}) };
 }
 
+// Read a company's imprint, then judge it. The register page costs the mirror up to three
+// requests, so it is read only if the imprint and our own data have not settled the matter.
+export async function assess(website, known, windowStart, read = { imprint: readImprint, firstEntry: readFirstEntry }) {
+  const imprint = website ? await read.imprint(website) : { problem: "the article links no website" };
+  const offline = judge(imprint, {}, known, windowStart);
+  if (offline.why || !imprint.register) return { ...imprint, ...offline };
+  const first = await read.firstEntry(imprint.register, imprint.legalName);
+  return { ...imprint, ...judge(imprint, first, known, windowStart) };
+}
+
 // ── The dataset ───────────────────────────────────────────────────────────────
 
-const load = (file, varName) =>
-  new Function(`${readFileSync(join(ROOT, file), "utf8")};return ${varName};`)();
-
-// Keep in step with `sources` in scripts/validate.mjs.
-function loadKnown() {
-  const review = load(REVIEW_FILE, "NEW_STARTUP_REVIEW");
-  const entries = [
-    ...load("data/companies/global.js", "COMPANIES_GLOBAL"),
-    ...load("data/companies/big.js", "COMPANIES_BIG"),
-    ...load("data/companies/mid.js", "COMPANIES_MID"),
-    ...load("data/companies/startup.js", "COMPANIES_STARTUP"),
-    ...load("data/companies/new-startups.js", "NEW_STARTUPS"),
-    ...load("data/institutes.js", "INSTITUTES"),
-    ...review.rejected,
-    ...review.leads,
-  ];
-  const seen = JSON.parse(readFileSync(join(ROOT, SEEN_FILE), "utf8"));
+// `exceptHost` leaves out one website's own entry, so that a company already on file can be
+// checked again without being called its own duplicate.
+function loadKnown(exceptHost = null) {
+  const review = loadReview();
+  const entries = [...loadEntries(), ...review.rejected, ...review.leads]
+    .filter(e => !exceptHost || hostOf(e.website) !== exceptHost);
+  const seen = loadSeen();
   const names = new Set();
   const hosts = new Set();
   const registers = new Map();
@@ -615,7 +619,7 @@ export function addLeads(src, leads) {
   const body = m[2].trimEnd();
   const added = leads.map(leadSource).join(",\n");
   const next = src.slice(0, m.index) + m[1] + (body ? `${body},\n` : "\n") + added + m[3];
-  const count = (s) => new Function(`${s};return NEW_STARTUP_REVIEW.leads.length;`)();
+  const count = (s) => evaluate(s, "NEW_STARTUP_REVIEW").leads.length;
   if (count(next) !== count(src) + leads.length) throw new Error(`${REVIEW_FILE}: leads were not added cleanly`);
   return next;
 }
@@ -697,8 +701,31 @@ async function readSource(source, since) {
   return JSON.parse(body);
 }
 
+// One line per site: everything the five-step check needs from the imprint and the register.
+export function renderCheck(website, v) {
+  const verdict = v.why ? `left out: ${v.why}`
+    : v.registered ? `in the window, first entry ${v.registered}${v.movedFrom ? ` (moved from ${v.movedFrom})` : ""}`
+    : `needs a look: ${v.problem}`;
+  return [`${hostOf(website)}: ${verdict}`, v.onFile && `already on file as ${v.onFile}`, v.legalName, v.city, v.register, v.imprint, v.registerPage].filter(Boolean).join(" | ");
+}
+
+async function checkSites(sites, windowStart) {
+  const urls = sites.map(s => (/^https?:\/\//.test(s) ? s : `https://${s}`));
+  if (!urls.length || urls.some(u => !hostOf(u).includes("."))) {
+    console.error("✗ --check needs websites, e.g. --check https://fuzzware.io");
+    process.exit(2);
+  }
+  const { entries } = loadKnown();
+  for (const [i, url] of urls.entries()) {
+    if (i) await sleep(PAUSE_MS);
+    const onFile = entries.find(e => hostOf(e.website) === hostOf(url))?.name;
+    console.log(renderCheck(url, { ...await assess(url, loadKnown(hostOf(url)), windowStart), onFile }));
+  }
+}
+
 async function main() {
   const argv = process.argv.slice(2);
+  if (argv.includes("--check")) return checkSites(argv.filter(a => !a.startsWith("--")), windowStartOn());
   const flag = (name) => { const i = argv.indexOf(name); return i === -1 ? null : argv[i + 1]; };
   const write = argv.includes("--write");
   const reportFile = flag("--report");
@@ -709,10 +736,9 @@ async function main() {
   }
 
   const now = new Date();
-  const iso = (d) => d.toISOString().slice(0, 10);
-  const today = iso(now);
-  const since = sinceArg ?? iso(new Date(now.getTime() - LOOKBACK_DAYS * 864e5));
-  const windowStart = iso(new Date(Date.UTC(now.getUTCFullYear() - WINDOW_YEARS, now.getUTCMonth(), now.getUTCDate())));
+  const today = isoDay(now);
+  const since = sinceArg ?? isoDay(new Date(now.getTime() - LOOKBACK_DAYS * 864e5));
+  const windowStart = windowStartOn(now);
   const known = loadKnown();
 
   // 1. Read the sources. One that fails is reported and the rest carry on.
@@ -756,15 +782,13 @@ async function main() {
   const remembered = [];
   candidates.sort((a, b) => b.strong - a.strong);
   for (const c of candidates) {
-    const imprint = c.website ? await readImprint(c.website) : { problem: "the article links no website" };
-    const first = imprint.register ? await readFirstEntry(imprint.register, imprint.legalName) : {};
-    const verdict = judge(imprint, first, known, windowStart);
+    const verdict = await assess(c.website, known, windowStart);
     process.stderr.write(`  ${c.name}: ${verdict.why ?? verdict.registered ?? verdict.problem}\n`);
     if (verdict.why) {
       leftOut.push({ ...c, why: verdict.why });
       remembered.push({ name: c.name, host: hostOf(c.website), found: today, outcome: verdict.why, source: c.article });
     } else {
-      assessed.push({ ...c, ...imprint, ...verdict, city: imprint.city || cityFromText(c.text) });
+      assessed.push({ ...c, ...verdict, city: verdict.city || cityFromText(c.text) });
     }
     if (c.website) await sleep(PAUSE_MS);
   }

@@ -9,8 +9,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  SOURCES, addLeads, cityFromText, classify, inlineText, judge, normName, normaliseCourt, olderThanWindow, pageText,
-  parseImprint, parseRegisterPage, readColumn, readTitleLinks, registerPages, renderReport, robotsAllow, seenFile,
+  SOURCES, addLeads, assess, cityFromText, classify, inlineText, judge, normName, normaliseCourt, olderThanWindow, pageText,
+  parseImprint, parseRegisterPage, readColumn, readTitleLinks, registerPages, renderCheck, renderReport, robotsAllow, seenFile,
   soundsForeign, statedFounding,
 } from "./find-startups.mjs";
 
@@ -114,6 +114,21 @@ test("an imprint gives the legal entity, register entry and city, in our spellin
 
 test("a number on its own line does not take the next line's letter as a suffix", () => {
   assert.equal(parseImprint("Foo GmbH\nAmtsgericht München\nHRB 315627\nD").number, "HRB 315627");
+});
+
+test("a register number written in groups is read whole", () => {
+  const number = (line) => parseImprint(`Foo GmbH\nAmtsgericht München, ${line}`).number;
+  assert.equal(number("HRB 23 11 06 VAT identification number DE1"), "HRB 231106");
+  assert.equal(number("HRB 315 627"), "HRB 315627");
+  assert.equal(number("HRB 315.627"), "HRB 315627");
+  assert.equal(number("HRB 4711 80331 München"), "HRB 4711");
+  assert.equal(number("HRB 471 80331 München"), "HRB 471");
+});
+
+test("an umlaut stored as two characters does not cut the court short", () => {
+  const facts = parseImprint(imprint("<p>Foo GmbH<br>Musterweg 3<br>80331 Mu\u0308nchen</p><p>Amtsgericht Mu\u0308nchen HRB 315627</p>"));
+  assert.equal(facts.register, "Amtsgericht München HRB 315627");
+  assert.equal(facts.city, "München");
 });
 
 test("words from the sentence around a court are not a court", () => {
@@ -245,6 +260,34 @@ test("judge: what rules a company out, and what still needs a person", () => {
   assert.match(out(imprint, { seenDate: "2024-09-02" }).problem, /only has a date field/);
   assert.match(out(imprint, {}).problem, /no register page/);
   assert.match(out({ problem: "the imprint could not be read" }, {}).problem, /could not be read/);
+});
+
+test("the register page is read only when the imprint and our own data settle nothing", async () => {
+  const known = { registers: new Map([["Amtsgericht Bonn HRB 7", "Twin"]]), entries: [{ name: "Old", register: "Amtsgericht Bonn HRB 500", registered: "2020-01-01" }] };
+  let asked = 0;
+  const run = (imprint) => assess("https://foo.example", known, "2023-11-07", {
+    imprint: async () => imprint,
+    firstEntry: async () => { asked++; return { registered: "2025-05-27", registerPage: "https://x/" }; },
+  });
+
+  assert.match((await run({ foreign: true })).why, /abroad/);
+  assert.match((await run({ register: "Amtsgericht Bonn HRB 7 B" })).why, /Twin/);
+  assert.match((await run({ register: "Amtsgericht Bonn HRB 400" })).why, /below Old's/);
+  assert.match((await run({ problem: "the imprint could not be read" })).problem, /could not be read/);
+  assert.equal(asked, 0, "none of these needs the register page");
+
+  const open = await run({ register: "Amtsgericht Bonn HRB 900", legalName: "Foo GmbH", city: "Bonn" });
+  assert.equal(asked, 1);
+  assert.deepEqual([open.registered, open.legalName, open.city], ["2025-05-27", "Foo GmbH", "Bonn"], "facts and verdict come back together");
+  assert.match((await assess(undefined, known, "2023-11-07")).problem, /links no website/);
+});
+
+test("a checked site is one line, with the verdict first", () => {
+  const facts = { legalName: "Foo GmbH", city: "Bonn", register: "Amtsgericht Bonn HRB 900", imprint: "https://foo.example/impressum" };
+  assert.equal(renderCheck("https://www.foo.example/de", { ...facts, registered: "2025-05-27", registerPage: "https://x/" }),
+    "foo.example: in the window, first entry 2025-05-27 | Foo GmbH | Bonn | Amtsgericht Bonn HRB 900 | https://foo.example/impressum | https://x/");
+  assert.match(renderCheck("https://foo.example", { why: "the imprint names a company abroad" }), /^foo\.example: left out: the imprint names a company abroad$/);
+  assert.match(renderCheck("https://foo.example", { problem: "no register page found", onFile: "Foo" }), /needs a look: no register page found \| already on file as Foo$/);
 });
 
 const ROBOTS = `

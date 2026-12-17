@@ -82,7 +82,7 @@ const jobsLabel = (c) => (isStudentFriendly(c) ? 'Thesis &amp; HiWi roles' : 'Fi
 // the coverage figure compares like with like. A startup whose own stated
 // founding year is already older than the window is not new, whatever its
 // register date says. Entries age out on their own: no file has to change.
-// scripts/new-startups.mjs applies the same rule.
+// scripts/lib/data.mjs holds the same rule for the scripts.
 
 const NEW_WINDOW_YEARS = 3;
 const NEW_COLOR = '#E3A72F';   // the gold ring around a new startup's dot
@@ -110,8 +110,7 @@ const fmtDay = iso => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]} ${is
 
 // The national baseline (Startup-Verband / startupdetector): half-year counts of
 // startups as they enter the commercial register, all sectors, plus a per-state
-// split of the latest half-year. Maintained in new-startups.review.js.
-const NATIONAL = NEW_STARTUP_REVIEW.national;
+// split of the latest half-year. NATIONAL comes from data/national.js, loaded first.
 const HALF_KEYS = Object.keys(NATIONAL.halfYears).sort();
 const halfRange = key => {
   const [y, h] = key.split('-');

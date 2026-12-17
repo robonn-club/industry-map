@@ -7,15 +7,12 @@
 // the very same (simplified) state topology — shared arcs are identical by
 // construction, so the outline can never disagree with the state edges.
 //
-// Sources (committed, pristine — never overwritten by this script):
+// Source (committed, pristine — never overwritten by this script):
 //   data/geo/src/bundeslaender.geojson  — 16 Bundesländer (BKG / deutschlandGeoJSON)
-//   data/geo/src/world.geojson          — neighbour countries, Natural Earth 50m,
-//                                          pre-clipped to the framing region
 //
 // Outputs (regenerated):
 //   data/geo/bundeslaender.js  const BUNDESLAENDER_GEO = <FeatureCollection>
 //   data/geo/germany.js        const GERMANY_GEO       = <Feature>   (mainland-first)
-//   data/geo/world.js          const WORLD_CONTEXT      = <FeatureCollection>
 //
 // Run:  npm run build:geo
 // ─────────────────────────────────────────────────────────────────────────────
@@ -34,7 +31,6 @@ const OUT = join(ROOT, 'data/geo');
 // Retain enough detail that coastlines/islands stay crisp; Visvalingam keeps the
 // most "important" vertices, so curves read smoothly without runtime smoothing.
 const STATE_SIMPLIFY = '25%';   // applied to the shared state topology
-const WORLD_SIMPLIFY = '18%';   // backdrop neighbours — coarser is fine
 
 // Run a mapshaper pipeline over in-memory GeoJSON and return parsed outputs.
 async function run(commands, inputs) {
@@ -93,19 +89,8 @@ async function main() {
     geometry: mainlandFirst(dissolvedGeom),
   };
 
-  // ── World backdrop — clipped neighbours, simplified ───────────────────────
-  const worldSrc = readFileSync(join(SRC, 'world.geojson'));
-  const worldOut = await run(
-    `-i world.geojson ` +
-      `-simplify visvalingam ${WORLD_SIMPLIFY} keep-shapes ` +
-      `-o world.geojson precision=0.001`,
-    { 'world.geojson': worldSrc },
-  );
-  const world = worldOut['world.geojson'];
-
   writeJs('bundeslaender.js', 'BUNDESLAENDER_GEO', states);
   writeJs('germany.js', 'GERMANY_GEO', germany);
-  writeJs('world.js', 'WORLD_CONTEXT', world);
 
   // ── Topology check: the outline must equal the state union ────────────────
   const stateUnionVerts = states.features.reduce(

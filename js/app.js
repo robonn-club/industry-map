@@ -160,9 +160,10 @@ const ESRI_TILE_OPTS = { maxZoom: 19, maxNativeZoom: 16, attribution: ESRI_ATTR 
 L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
   ESRI_TILE_OPTS).addTo(map);
 
-// City / region names, as a separate transparent overlay.
+// City / region names, as a separate transparent overlay. It starts at zoom 7, because in
+// the country view the label tiles made up a quarter of a first visit's download.
 L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-  { ...ESRI_TILE_OPTS, attribution: '' }).addTo(map);
+  { ...ESRI_TILE_OPTS, attribution: '', minZoom: 7 }).addTo(map);
 
 // Overlay panes sit above the tiles (z 200) but below the markers (paths in the
 // overlayPane at z 400), so the interactive states never cover the dots.

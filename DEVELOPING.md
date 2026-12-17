@@ -71,17 +71,19 @@ data/
   companies/            # companies (7 sectors), split by size
     global.js  big.js  mid.js  startup.js
     new-startups.js     # founded in the last 3 years, any size, with register entry + sources
-    new-startups.review.js  # national baseline, rejected candidates, open leads
+    new-startups.review.js  # rejected candidates, open leads
     new-startups.seen.json  # everything the finder has proposed, so it does not repeat itself
     index.js            # merges the company files into COMPANIES
   institutes.js         # research institutes & university labs
   regions.js            # regional profiles
+  national.js           # startups founded in Germany per half-year and state: the baseline
   geo/                  # Germany state overlay (generated — run `npm run build:geo`)
     germany.js          # national outline (exact dissolve of the 16 states)
     bundeslaender.js    # the 16 states (interactive highlight layer)
-    world.js            # legacy vector backdrop (no longer rendered)
-    src/                # pristine sources the build reads from
+    src/                # pristine source the build reads from
 scripts/
+  lib/data.mjs          # where the data files are, how scripts load them, the 3-year rule
+  query.mjs             # answers questions about the data: filters, counts, "is it known?" (+ .test.mjs)
   validate.mjs          # checks company/institute data (CI gate on every PR)
   check-links.mjs       # checks every `website` URL still resolves
   geocode.mjs           # snaps coordinates to the real OSM building footprint
@@ -96,6 +98,7 @@ scripts/
   find-startups.yml     # every two weeks: new names from the press -> one pull request
   new-startups.yml      # every two weeks: aged-out / due-for-recheck startups -> one issue
 NEW-STARTUPS.md         # what counts as a new startup, sources, checks, coverage
+CLAUDE.md               # for AI agents: which command answers which question, and the rules
 ```
 
 ## Map & boundaries
@@ -108,6 +111,9 @@ Esri serves geometry and labels as two layers, and has no imagery past **z16**, 
 set `maxNativeZoom: 16` — Leaflet upscales that tile for the street-level zooms rather than
 requesting the "Map data not yet available" placeholder. The ground softens as you close in; the
 markers stay crisp vectors on the real HQ coordinate.
+
+The label layer starts at **zoom 7**. Most screens open on the whole country at zoom 5 or 6, and
+skipping the labels there saves about 126 KB on a desktop and 53 KB on a phone.
 
 > We were on CARTO Dark Matter until CARTO moved their basemap CDN behind an API key. Tiles from
 > `basemaps.cartocdn.com` are now stamped "API KEY REQUIRED" across the middle, so that host is
@@ -122,5 +128,4 @@ npm run build:geo
 ```
 
 The states and the national outline are built from **one shared topology** (the outline is the
-exact dissolve of the Bundesländer), so their borders always match. (`world.js` is still produced by
-the build but is no longer rendered — the tile basemap replaced it.)
+exact dissolve of the Bundesländer), so their borders always match.

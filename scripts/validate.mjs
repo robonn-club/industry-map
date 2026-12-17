@@ -16,11 +16,8 @@
 // old) are warnings, never errors: CI must not start failing because a day passed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { NATIONAL_FILE, NEW_FILE, REVIEW_FILE, SOURCES, load, windowStart } from "./lib/data.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const staged = process.argv.includes("--staged");
 
 const STATES = new Set(["bw", "bavaria", "berlin", "brandenburg", "bremen", "hamburg",
@@ -42,29 +39,18 @@ const REQUIRED = ["name", "city", "state", "lat", "lng", "sector", "size", "desc
 // worse than an absent value — nothing in the UI reads it. Supply it when a
 // source states it; leave it out when it does not.
 
-// Load an array constant from a data file by evaluating it in a sandbox-ish scope.
-function load(file, varName) {
-  try {
-    const src = readFileSync(join(ROOT, file), "utf8");
-    return new Function(`${src};return typeof ${varName}!=="undefined"?${varName}:null;`)();
-  } catch (e) {
+// A file that cannot be loaded is one more problem to report, not a reason to stop.
+const tryLoad = (file, varName) => {
+  try { return load(file, varName); } catch (e) {
+    if (!file.includes("_candidates")) errors.push(e.message);
     return null;
   }
-}
+};
 
 // Companies are split by size across data/companies/{size}.js (stitched into
 // COMPANIES by index.js); each [file, var, expectSize] also asserts entries sit
-// in the file matching their size. new-startups.js holds any size.
-const NEW_FILE = "data/companies/new-startups.js";
-const REVIEW_FILE = "data/companies/new-startups.review.js";
-const sources = [
-  ["data/companies/global.js", "COMPANIES_GLOBAL", "global"],
-  ["data/companies/big.js", "COMPANIES_BIG", "big"],
-  ["data/companies/mid.js", "COMPANIES_MID", "mid"],
-  ["data/companies/startup.js", "COMPANIES_STARTUP", "startup"],
-  [NEW_FILE, "NEW_STARTUPS"],
-  ["data/institutes.js", "INSTITUTES"],
-];
+// in the file matching their size.
+const sources = [...SOURCES];
 if (staged) sources.push(
   ["data/_candidates.js", "CANDIDATES"],
   ["data/_candidates.institutes.js", "INSTITUTE_CANDIDATES"],
@@ -74,6 +60,7 @@ const errors = [];
 const warnings = [];
 const seen = new Map(); // lowercased name → file it first appeared in
 const hosts = new Map(); // website host → [name, file] of every entry using it
+const loaded = new Map(); // file → its entries
 let total = 0;
 
 const hostOf = (url) => {
@@ -81,11 +68,9 @@ const hostOf = (url) => {
 };
 
 for (const [file, varName, expectSize] of sources) {
-  const arr = load(file, varName);
-  if (arr == null) {
-    if (!file.includes("_candidates")) errors.push(`${file}: could not load ${varName}`);
-    continue;
-  }
+  const arr = tryLoad(file, varName);
+  if (arr == null) continue;
+  loaded.set(file, arr);
   arr.forEach((e, i) => {
     total++;
     const at = `${file}[${i}] ${e?.name ?? "(no name)"}`;
@@ -116,18 +101,14 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (s) => typeof s === "string" && ISO_DAY.test(s) && !Number.isNaN(Date.parse(s))
   && new Date(s).toISOString().slice(0, 10) === s;
 const today = new Date().toISOString().slice(0, 10);
-const windowStart = (() => {
-  const d = new Date();
-  return new Date(Date.UTC(d.getUTCFullYear() - 3, d.getUTCMonth(), d.getUTCDate())).toISOString().slice(0, 10);
-})();
+const since = windowStart();
 // Court, register type and number, e.g. "Amtsgericht Charlottenburg (Berlin) HRB 260878 B".
 const REGISTER = /^Amtsgericht \S.*? (HRB|HRA|GnR|PR|VR) \d+( [A-Z]{1,2})?$/;
 const SOURCE_TYPES = new Set(["register", "company", "press", "institution"]);
 const STATUSES = new Set(["active", "inactive"]);
 const STALE_DAYS = 365;
 
-const review = load(REVIEW_FILE, "NEW_STARTUP_REVIEW");
-if (review == null) errors.push(`${REVIEW_FILE}: could not load NEW_STARTUP_REVIEW`);
+const review = tryLoad(REVIEW_FILE, "NEW_STARTUP_REVIEW");
 const reasons = new Set(Object.keys(review?.reasons ?? {}));
 const rejected = review?.rejected ?? [];
 const rejectedRegisters = new Map(rejected.filter(r => r.register).map(r => [r.register, r.name]));
@@ -143,7 +124,7 @@ rejected.forEach((r, i) => {
   if (!r.register && !r.source) errors.push(`${at}: needs a register or a source, so the decision can be re-checked`);
 });
 
-const fresh = load(NEW_FILE, "NEW_STARTUPS") ?? [];
+const fresh = loaded.get(NEW_FILE) ?? [];
 const registers = new Map();
 fresh.forEach((e, i) => {
   const at = `${NEW_FILE}[${i}] ${e?.name ?? "(no name)"}`;
@@ -163,8 +144,8 @@ fresh.forEach((e, i) => {
   if (e.registered !== undefined) {
     if (!isDay(e.registered)) errors.push(`${at}: "registered" must be a real date, YYYY-MM-DD`);
     else if (e.registered > today) errors.push(`${at}: "registered" ${e.registered} is in the future`);
-    else if (e.registered < windowStart && e.status !== "inactive")
-      warnings.push(`${at}: registered ${e.registered}, before the window (${windowStart}) — move it to the size file that fits`);
+    else if (e.registered < since && e.status !== "inactive")
+      warnings.push(`${at}: registered ${e.registered}, before the window (${since}) — move it to the size file that fits`);
   }
   if (e.verified !== undefined) {
     if (!isDay(e.verified)) errors.push(`${at}: "verified" must be a real date, YYYY-MM-DD`);
@@ -218,6 +199,11 @@ fresh.forEach((e, i) => {
   if (seen.has(key)) errors.push(`${at}: already on the map (${seen.get(key)}) — remove the lead`);
   if (rejectedNames.has(key)) errors.push(`${at}: also on the rejected list — keep it in one place`);
 });
+
+// The national counts, which all three pages load before js/common.js.
+const national = tryLoad(NATIONAL_FILE, "NATIONAL");
+if (national && !Object.keys(national.halfYears ?? {}).length) errors.push(`${NATIONAL_FILE}: no half-years in "halfYears"`);
+if (national && !Object.keys(national.states ?? {}).length) errors.push(`${NATIONAL_FILE}: no states in "states"`);
 
 for (const w of warnings) console.warn("  ! " + w);
 if (errors.length) {

@@ -1,6 +1,6 @@
 # Scripts
 
-Seven small Node scripts, no build step and no dependencies beyond `mapshaper`
+Small Node scripts, no build step and no dependencies beyond `mapshaper`
 (used only by `build:geo`). All of them assume **Node 18+** for global `fetch`;
 CI pins Node 22.
 
@@ -10,6 +10,7 @@ or a review pass through a `_candidates` file.
 
 | Script | npm | What it does |
 |---|---|---|
+| `query.mjs` | `npm run query` | Answers questions about the dataset without opening its files. |
 | `validate.mjs` | `npm run validate` | Checks the dataset. Run before every PR. |
 | `check-links.mjs` | — | Checks every `website` URL still resolves. |
 | `geocode.mjs` | — | Snaps coordinates to the real OSM building footprint. |
@@ -17,6 +18,26 @@ or a review pass through a `_candidates` file.
 | `find-startups.mjs` | — | Proposes new leads for the Startups page from the startup press. |
 | `new-startups.mjs` | — | Coverage and maintenance report for the Startups page. |
 | `build-geo.mjs` | `npm run build:geo` | Regenerates `data/geo/*.js` from `data/geo/src/`. |
+
+## `query.mjs`
+
+```bash
+node scripts/query.mjs --state bavaria --sector agriculture   # entries, one per line
+node scripts/query.mjs --text drones                          # words in name or description
+node scripts/query.mjs --new --count state                    # how many, by any field
+node scripts/query.mjs --show "Fuzzware"                      # one entry in full, with file:line
+node scripts/query.mjs --known "Interloom" franka.de          # on the map, rejected, a lead, or seen?
+```
+
+Use it before you open a data file. The files hold about 160,000 characters, and most
+questions need one line of them. Run it without options for all filters and output formats.
+
+**`--known` comes first when you research a startup.** It compares name, legal name,
+website and register entry with the map, the rejected list, the leads and everything the
+finder has seen, and it gives the reason. It matches names the way `find-startups.mjs` does.
+
+A list stops after 40 entries and says how many are left; `--limit` changes that. A
+misspelt state, sector or field is an error that lists the valid values.
 
 ## `validate.mjs`
 
@@ -38,10 +59,13 @@ already on the rejected list in `new-startups.review.js`. Conditions that depend
 today's date — an entry ageing out of the window, a check over a year old — are
 printed as warnings and never fail the run, so CI cannot turn red because a day passed.
 
-Its `sources` array is the canonical list of where entity data lives. **When that
-list changes, update `check-links.mjs`, `fetch-candidates.mjs` and `geocode.mjs`
-to match** — each keeps its own copy, and each fails quietly if the paths drift.
-`find-startups.mjs` keeps one too, and stops with an error if a file is missing.
+The national counts in `data/national.js` must load and hold half-years and states, because
+every page needs them.
+
+`lib/data.mjs` holds the list of files with map entries, and every script loads the
+data through it. **When a data file moves, change `SOURCES` there and nowhere else.** A
+file that cannot be read stops each script with the file's name. `lib/data.mjs` also
+holds the three-year rule for the scripts; `js/common.js` holds it for the pages.
 
 ## `check-links.mjs`
 
@@ -143,21 +167,30 @@ node scripts/find-startups.mjs                 # show what would be proposed
 node scripts/find-startups.mjs --write         # add the proposals to the review file
 node scripts/find-startups.mjs --report FILE   # also write the summary to FILE
 node scripts/find-startups.mjs --since 2026-09-01   # look further back than 35 days
+node scripts/find-startups.mjs --check foo.de bar.ai   # check single companies, write nothing
 npm test                                       # its rules, offline, on made-up pages
 ```
 
 Reads the startup press, keeps the names inside the map's domains, reads each company's
 imprint for its legal name and register entry, looks up the first-entry date on
-online-handelsregister.de, and adds the best 20 to `leads` in `new-startups.review.js`. Everything it proposes goes into `new-startups.seen.json`, so a lead
-deleted in review does not come back. [NEW-STARTUPS.md](../NEW-STARTUPS.md#new-names-every-two-weeks)
+online-handelsregister.de, and adds the best 20 to `leads` in `new-startups.review.js`.
+Everything it proposes goes into `new-startups.seen.json`, so a lead deleted in review does
+not come back. [NEW-STARTUPS.md](../NEW-STARTUPS.md#new-names-every-two-weeks)
 explains what it reads and why, and how to review what it finds.
 
 `.github/workflows/find-startups.yml` runs it on the 1st and 15th of each month and opens
 one pull request. To follow another source, add it to `SOURCES`. Any public WordPress API
 works, and `readTitleLinks` handles ordinary articles as it is.
 
+`--check` runs the same steps on websites you name. It prints one line each: the verdict, the
+name it is on file under, if any, then the legal name, city, register entry and the pages that
+show them. Read the pages yourself
+before you add an entry, because the line is a lead, not proof.
+
 Implementation notes worth keeping:
 
+- **It reads the register page last.** `assess()` first compares the imprint with our own data.
+  A company that is abroad, already on file or too old costs the register mirror no request.
 - **It reads robots.txt before every site**, and under Claude Code it obeys the rules for AI
   agents (`CLAUDECODE` is set there). One source allows ordinary clients but not AI agents, so
   a session testing this script skips that source by itself. Leave that check in place, and
@@ -188,8 +221,8 @@ to the size file that fits), entries last verified over 180 days ago, national
 counts more than 270 days past their latest half-year, a finder that has added
 nothing for 45 days, and who ages out next.
 
-It computes the window the same way `js/common.js` does, so the report and the page
-always agree. It never edits data and never contacts the commercial register:
+It takes the window from `lib/data.mjs`, which follows the rule in `js/common.js`, so
+the report and the page agree. It never edits data and never contacts the commercial register:
 register checks stay manual, because the register's terms cap retrievals at 60 an
 hour and warn against automated access. `.github/workflows/new-startups.yml`
 runs it every two weeks and keeps one issue, *New startups: maintenance due*, up to date.

@@ -102,8 +102,8 @@ not expect:
 
 ## Editing the map boundaries
 
-The files in [`data/geo/`](data/geo/) (`germany.js`, `bundeslaender.js`, `world.js`) are
-**generated, so don't edit them by hand.** The build makes them from the pristine sources in
+The files in [`data/geo/`](data/geo/) (`germany.js`, `bundeslaender.js`) are
+**generated, so don't edit them by hand.** The build makes them from the pristine source in
 `data/geo/src/`:
 
 ```bash
