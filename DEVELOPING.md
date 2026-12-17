@@ -112,6 +112,9 @@ set `maxNativeZoom: 16` — Leaflet upscales that tile for the street-level zoom
 requesting the "Map data not yet available" placeholder. The ground softens as you close in; the
 markers stay crisp vectors on the real HQ coordinate.
 
+The label layer starts at **zoom 7**. Most screens open on the whole country at zoom 5 or 6, and
+skipping the labels there saves about 126 KB on a desktop and 53 KB on a phone.
+
 > We were on CARTO Dark Matter until CARTO moved their basemap CDN behind an API key. Tiles from
 > `basemaps.cartocdn.com` are now stamped "API KEY REQUIRED" across the middle, so that host is
 > unusable unless the club registers a key.
