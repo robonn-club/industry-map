@@ -74,7 +74,8 @@ founding.
 ## Sources
 
 What each source covers, how it can be accessed, what its terms allow, and the role it
-plays here. Checked October 2026.
+plays here. Checked October 2026, and five open databases again in December 2026 (verdicts below
+the table).
 
 | Source | Coverage | Access | Reuse terms | Role here |
 |---|---|---|---|---|
@@ -85,7 +86,7 @@ plays here. Checked October 2026.
 | [OffeneRegister.de](https://offeneregister.de) (OKF / OpenCorporates) | 5.1 million companies from the register's publications | Open download | Open data | None: a snapshot from February 2019, never updated, so nothing in the window |
 | [OpenCorporates](https://opencorporates.com) | German register data among 140+ jurisdictions | API needs a key | ODbL (share-alike) | None |
 | **Startup-Verband & startupdetector**, [*Next Generation*](https://startupverband.de/media/file/rs-nextgenerationstartupneugruendungenh12026) reports, [Startup Dashboard](https://www.startup-dashboard-deutschland.de) | Every new register entry screened, about 3% classed as startups; half-year counts by state and sector since 2019 | Free reports, twice a year | Counts are citable; **the list of names is a commercial product** | **The denominator** for coverage, by state |
-| [appliedAI German AI Startup Landscape](https://www.appliedai-institute.de/en/hub/2025-ai-german-startup-landscape) | 935 German AI startups (2025), at least two staff, founded 2015 or later | Free interactive database and poster, yearly | CC BY 4.0 | Not used yet. A good next source for AI, though by its own account it lists startups only some time after they are founded |
+| [appliedAI German AI Startup Landscape](https://www.appliedai-institute.de/en/hub/2025-ai-german-startup-landscape) | 935 German AI startups (2025), at least two staff, founded 2015 or later | Free interactive database and poster, yearly. Its robots.txt allows automated readers | CC BY 4.0 | **Names, once a year**, when a new edition appears. It gives no founding year, so every name needs the check: see [below](#open-databases-tested) |
 | [Wikidata](https://www.wikidata.org) | ~270 German organisations with a founding date in the window, mostly agencies, shops and self-created items; few real startups | Free SPARQL API | CC0 | Automated leads (`fetch-candidates.mjs --since`). Low yield: the October 2026 run returned three candidates, one of them a Continental carve-out, while two of its seven sector queries failed (rate limit, timeout) |
 | Startup databases: Crunchbase, Dealroom, PitchBook, Tracxn, CB Insights, [Startbase](https://www.startbase.de), [VCNews list](https://vcnews.de/startup-liste), [Startup-Radar](https://startupradar.substack.com) | Broad, skewed to funded startups | Paid, or free pages | No redistribution (Startbase terms § 5(4), the rest by licence) | At most a place to spot names. **Nothing is copied from them** |
 | Press and ecosystem: deutsche-startups.de, StartingUp, tech.eu, Sifted, Munich Startup, Berlin Partner… | Funding rounds, launches, "startups to watch" | Free | Facts with a link | **Discovery and independent confirmation** |
@@ -96,6 +97,23 @@ plays here. Checked October 2026.
 at any useful rate, the portal is overloaded as it is, and the register says nothing
 about what a company does: about 97 of every 100 new entries are not startups. Telling
 them apart takes reading, which is what startupdetector does by hand and sells.
+
+### Open databases tested
+
+No open database can replace press, imprint and register page. Five were tested on
+2026-12-17, so nobody has to repeat it before something changes:
+
+| Database | What the test showed | Verdict |
+|---|---|---|
+| [GLEIF](https://www.gleif.org/en/lei-data/gleif-api) (company identifiers, free API) | It knew 5 of our 42 startups. Of their 5 creation dates, 2 differed from the register by 18 and 33 days | Not a source |
+| [CORDIS](https://cordis.europa.eu) (EU research grants) | Its robots.txt closes `/data/`, and the query service returned a login page | For people only |
+| [Förderkatalog](https://foerderportal.bund.de/foekat/) (federal grants) | It answers even the request for its robots.txt with HTTP 403 | For people only |
+| Handelsregister | No official API or bulk download turned up. OffeneRegister is still the 2019 snapshot | No change |
+| appliedAI landscape | 933 names read, 50 of them already on file, among them 6 of our 42 startups. Of 30 unknown names checked, 3 are in the window, 9 are too old, and 18 need a person | Worth one pass per edition |
+
+The 30 were picked by hand: robotics first, then agriculture, energy, logistics and
+aerospace, leaving out companies known to be older. The four most promising are open leads.
+About 135 other unknown names carry a tag from the map's domains and remain unchecked.
 
 ## New names every two weeks
 
