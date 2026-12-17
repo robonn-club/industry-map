@@ -80,8 +80,7 @@ data/
   geo/                  # Germany state overlay (generated — run `npm run build:geo`)
     germany.js          # national outline (exact dissolve of the 16 states)
     bundeslaender.js    # the 16 states (interactive highlight layer)
-    world.js            # legacy vector backdrop (no longer rendered)
-    src/                # pristine sources the build reads from
+    src/                # pristine source the build reads from
 scripts/
   lib/data.mjs          # where the data files are, how scripts load them, the 3-year rule
   query.mjs             # answers questions about the data: filters, counts, "is it known?" (+ .test.mjs)
@@ -128,5 +127,4 @@ npm run build:geo
 ```
 
 The states and the national outline are built from **one shared topology** (the outline is the
-exact dissolve of the Bundesländer), so their borders always match. (`world.js` is still produced by
-the build but is no longer rendered — the tile basemap replaced it.)
+exact dissolve of the Bundesländer), so their borders always match.
