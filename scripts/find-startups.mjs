@@ -214,7 +214,9 @@ const NOT_A_STARTUP = /\b(?:Ventures?|Capital|Partners|Summit|Conference|Awards?
 
 // ── The imprint ───────────────────────────────────────────────────────────────
 
-const REGISTER_NUMBER = /\b(HR ?[AB]|GnR)\b[\s.:#\-–]*(?:Nr\.?|Nummer|No\.?|Number)?[\s.:#]*(\d{2,7})(?: (B|P|CB|FF|NP|HL|KI|FL|PI|HB)\b)?/;
+// Some imprints write the number in groups: "HRB 23 11 06". Read only up to the first gap, it
+// would look like a very old company and be left out.
+const REGISTER_NUMBER = /\b(HR ?[AB]|GnR)\b[\s.:#\-–]*(?:Nr\.?|Nummer|No\.?|Number)?[\s.:#]*(\d{1,3}(?:[ .]\d{2,3}){1,2}(?!\d)|\d{2,7})(?: (B|P|CB|FF|NP|HL|KI|FL|PI|HB)\b)?/;
 const REGISTER_NUMBER_WORDED = /\b(?:Handelsregister|Register)[- ]?(?:nummer|nr\.?|number|no\.?)[\s.:#]*(?:HRB[\s.:#]*)?(\d{3,7})\b/i;
 const COURT_WORDS = "Amtsgerichts?|Registergerichts?|Handelsregister|Register ?[Cc]ourt|Registry [Cc]ourt|Registration [Cc]ourt|Court of [Rr]egist\\w+|Local [Cc]ourt|District [Cc]ourt";
 const COURT_NAME = "(?:Bad )?[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?(?: ?\\([A-ZÄÖÜ][a-zäöüß]+\\)| (?:am|an der|im|in der) [A-ZÄÖÜ][a-zäöüß]+)?";
@@ -277,7 +279,7 @@ export function parseImprint(text) {
   const worded = reg ? null : text.match(REGISTER_NUMBER_WORDED);
   if (reg || worded) {
     const hit = reg ?? worded;
-    out.number = reg ? `${reg[1].replace(/\s/g, "").toUpperCase().replace("GNR", "GnR")} ${reg[2]}${reg[3] ? ` ${reg[3]}` : ""}` : `HRB ${worded[1]}`;
+    out.number = reg ? `${reg[1].replace(/\s/g, "").toUpperCase().replace("GNR", "GnR")} ${reg[2].replace(/\D/g, "")}${reg[3] ? ` ${reg[3]}` : ""}` : `HRB ${worded[1]}`;
     // A "B" after the number is how only Charlottenburg writes it, court named or not.
     const court = courtNear(text, hit.index) || (reg?.[3] === "B" ? "Berlin" : "");
     if (court) out.register = `Amtsgericht ${normaliseCourt(court)} ${out.number}`;
