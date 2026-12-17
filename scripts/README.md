@@ -164,21 +164,30 @@ node scripts/find-startups.mjs                 # show what would be proposed
 node scripts/find-startups.mjs --write         # add the proposals to the review file
 node scripts/find-startups.mjs --report FILE   # also write the summary to FILE
 node scripts/find-startups.mjs --since 2026-09-01   # look further back than 35 days
+node scripts/find-startups.mjs --check foo.de bar.ai   # check single companies, write nothing
 npm test                                       # its rules, offline, on made-up pages
 ```
 
 Reads the startup press, keeps the names inside the map's domains, reads each company's
 imprint for its legal name and register entry, looks up the first-entry date on
-online-handelsregister.de, and adds the best 20 to `leads` in `new-startups.review.js`. Everything it proposes goes into `new-startups.seen.json`, so a lead
-deleted in review does not come back. [NEW-STARTUPS.md](../NEW-STARTUPS.md#new-names-every-two-weeks)
+online-handelsregister.de, and adds the best 20 to `leads` in `new-startups.review.js`.
+Everything it proposes goes into `new-startups.seen.json`, so a lead deleted in review does
+not come back. [NEW-STARTUPS.md](../NEW-STARTUPS.md#new-names-every-two-weeks)
 explains what it reads and why, and how to review what it finds.
 
 `.github/workflows/find-startups.yml` runs it on the 1st and 15th of each month and opens
 one pull request. To follow another source, add it to `SOURCES`. Any public WordPress API
 works, and `readTitleLinks` handles ordinary articles as it is.
 
+`--check` runs the same steps on websites you name. It prints one line each: the verdict, the
+name it is on file under, if any, then the legal name, city, register entry and the pages that
+show them. Read the pages yourself
+before you add an entry, because the line is a lead, not proof.
+
 Implementation notes worth keeping:
 
+- **It reads the register page last.** `assess()` first compares the imprint with our own data.
+  A company that is abroad, already on file or too old costs the register mirror no request.
 - **It reads robots.txt before every site**, and under Claude Code it obeys the rules for AI
   agents (`CLAUDECODE` is set there). One source allows ordinary clients but not AI agents, so
   a session testing this script skips that source by itself. Leave that check in place, and
