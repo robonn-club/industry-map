@@ -6,10 +6,13 @@
 //   node scripts/find-startups.mjs --write         add the proposals to the review file
 //   node scripts/find-startups.mjs --report FILE   also write the summary to FILE
 //   node scripts/find-startups.mjs --since DATE    look further back than LOOKBACK_DAYS
+//   node scripts/find-startups.mjs --check URL...  read these companies' imprints and register
+//                                                  pages only: one line each, nothing written
 //
 // It reads the startup press (SOURCES below), keeps the names that fall inside the
 // map's seven domains, reads each company's own imprint for its legal entity and register
-// number, and looks up the first-entry date on a public mirror of the register. The "Find
+// number, keeps those registered in NRW (the Startups page covers NRW only), and looks up
+// the first-entry date on a public mirror of the register. The "Find
 // startups" workflow then opens one pull request for a person to review. A lead is only
 // a name: nothing joins the list of startups until the five-step check in NEW-STARTUPS.md
 // has been done. Everything proposed is remembered in new-startups.seen.json, so a lead
@@ -28,15 +31,14 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const REVIEW_FILE = "data/companies/new-startups.review.js";
-const SEEN_FILE = "data/companies/new-startups.seen.json";
+import { join, resolve } from "node:path";
+import {
+  REVIEW_FILE, ROOT, SCOPE_STATE, SEEN_FILE, evaluate, isoDay, loadEntries, loadNrw, loadReview,
+  loadSeen, windowStart as windowStartOn,
+} from "./lib/data.mjs";
 
 const LOOKBACK_DAYS = 35;   // longer than the gap between runs, so a failed run is caught up
 const MAX_PROPOSALS = 20;   // what one review sitting can check; the rest wait for the next run
-const WINDOW_YEARS = 3;
 const TIMEOUT_MS = 15000;
 const PAUSE_MS = 1000;      // between one company's site and the next
 const TEXT_LIMIT = 700;     // how much of an article the scope words are matched against: its opening
@@ -51,15 +53,22 @@ const wordpress = (host, query = {}) => ({ api: `https://${host}/wp-json/wp/v2/p
 
 // Each source is a public WordPress API, read once per run. To follow another one, add
 // it here. A source that lists companies under bold headings needs a reader like
-// readColumn; for ordinary articles, readTitleLinks works as it is.
+// readColumn, and one that gives each startup its own post one like readProfile; for
+// ordinary articles, readTitleLinks works as it is. `nrw` marks a source that covers NRW
+// only, so a lead from it need not name a place.
 //
 // deutsche-startups.de's robots.txt allows ordinary clients, sets search=yes and
 // ai-train=no, and names AI agents (Claude among them) as disallowed. See NEW-STARTUPS.md.
 export const SOURCES = [
   // "5 neue Startups": founded in the last weeks and months, the newest names in the press.
+  // National, so the imprint's register court decides which are NRW's.
   { label: "deutsche-startups.de, #Brandneu", ...wordpress("www.deutsche-startups.de", { tags: 1756 }), read: readColumn },
-  // Hamburg has no entry yet, against 7% of national foundings.
-  { label: "Hamburg Startups", ...wordpress("www.hamburg-startups.net"), read: readTitleLinks },
+  // NRW's own. The state's deep-tech accelerator gives every startup a post when a batch
+  // starts, about twice a year; the Founders Foundation (Bielefeld) writes about its startups
+  // by name. Checked in December 2026 and left out: STARTPLATZ (Cologne) writes guides, not
+  // startup news, and digitalHUB (Bonn), ruhr:HUB and Campus Start-ups NRW have no WordPress API.
+  { label: "HIGH-TECH.NRW accelerator", ...wordpress("accelerator.high-tech.nrw"), read: readProfile, nrw: true },
+  { label: "Founders Foundation", ...wordpress("foundersfoundation.de"), read: readTitleLinks },
   // Robotics and agriculture are what Robonn exists for; both write about the world, so
   // the search narrows them and the imprint decides what is really German.
   { label: "Robotics & Automation News", ...wordpress("roboticsandautomationnews.com", { search: "German startup" }), read: readTitleLinks },
@@ -72,11 +81,13 @@ const ENTITIES = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", shy: "", ndash: "–", mdash: "—", copy: "©",
   auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", sect: "§", eacute: "é",
 };
+// Some sites store "ü" as "u" plus a separate accent, which cuts "Amtsgericht München" short
+// at "Mu", so every text leaves here with one character per letter (NFC).
 const decode = (s) => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, e) => {
   if (e[0] !== "#") return ENTITIES[e] ?? all;
   const code = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1);
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
-});
+}).normalize("NFC");
 
 // One line of running text, from a fragment of an article.
 export const inlineText = (html) =>
@@ -91,7 +102,7 @@ export const pageText = (html) => decode(html
   .replace(/<[^>]+>/g, " "))
   .replace(/[ \t ]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{2,}/g, "\n").trim();
 
-const hostOf = (url) => {
+export const hostOf = (url) => {
   try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; }
 };
 
@@ -101,7 +112,7 @@ export const normName = (s) => String(s ?? "").toLowerCase()
 
 // ── Reading the sources ───────────────────────────────────────────────────────
 
-const NOT_A_COMPANY_SITE = /(?:^|\.)(?:linkedin|twitter|x|facebook|instagram|youtube|youtu|xing|tiktok|wikipedia|github|apple|google|medium|substack|bit)\.[a-z.]+$/;
+const NOT_A_COMPANY_SITE = /(?:^|\.)(?:linkedin|twitter|x|facebook|instagram|youtube|youtu|xing|tiktok|wikipedia|github|apple|google|medium|substack|bit|fraunhofer)\.[a-z.]+$/;
 
 // A column that lists several startups: the post's title names them after a colon, and
 // each has a bold heading with its paragraph below. Holding headings to the title's list
@@ -145,6 +156,16 @@ export function readTitleLinks(post) {
     if (!found.has(key)) found.set(key, { name, website: m[1], text: `${title}. ${text}` });
   }
   return [...found.values()];
+}
+
+// A directory that gives each startup its own post: the title is its name, and the link
+// called "Website" its site.
+export function readProfile(post) {
+  const name = inlineText(post.title.rendered);
+  const html = post.content.rendered;
+  const site = [...html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)]
+    .find(m => /^website$/i.test(inlineText(m[2])) && !NOT_A_COMPANY_SITE.test(hostOf(m[1])));
+  return [{ name, website: site?.[1] ?? "", text: inlineText(html).slice(0, TEXT_LIMIT) }];
 }
 
 // ── Is it in scope? ───────────────────────────────────────────────────────────
@@ -212,7 +233,9 @@ const NOT_A_STARTUP = /\b(?:Ventures?|Capital|Partners|Summit|Conference|Awards?
 
 // ── The imprint ───────────────────────────────────────────────────────────────
 
-const REGISTER_NUMBER = /\b(HR ?[AB]|GnR)\b[\s.:#\-–]*(?:Nr\.?|Nummer|No\.?|Number)?[\s.:#]*(\d{2,7})(?: (B|P|CB|FF|NP|HL|KI|FL|PI|HB)\b)?/;
+// Some imprints write the number in groups: "HRB 23 11 06". Read only up to the first gap, it
+// would look like a very old company and be left out.
+const REGISTER_NUMBER = /\b(HR ?[AB]|GnR)\b[\s.:#\-–]*(?:Nr\.?|Nummer|No\.?|Number)?[\s.:#]*(\d{1,3}(?:[ .]\d{2,3}){1,2}(?!\d)|\d{2,7})(?: (B|P|CB|FF|NP|HL|KI|FL|PI|HB)\b)?/;
 const REGISTER_NUMBER_WORDED = /\b(?:Handelsregister|Register)[- ]?(?:nummer|nr\.?|number|no\.?)[\s.:#]*(?:HRB[\s.:#]*)?(\d{3,7})\b/i;
 const COURT_WORDS = "Amtsgerichts?|Registergerichts?|Handelsregister|Register ?[Cc]ourt|Registry [Cc]ourt|Registration [Cc]ourt|Court of [Rr]egist\\w+|Local [Cc]ourt|District [Cc]ourt";
 const COURT_NAME = "(?:Bad )?[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?(?: ?\\([A-ZÄÖÜ][a-zäöüß]+\\)| (?:am|an der|im|in der) [A-ZÄÖÜ][a-zäöüß]+)?";
@@ -275,7 +298,7 @@ export function parseImprint(text) {
   const worded = reg ? null : text.match(REGISTER_NUMBER_WORDED);
   if (reg || worded) {
     const hit = reg ?? worded;
-    out.number = reg ? `${reg[1].replace(/\s/g, "").toUpperCase().replace("GNR", "GnR")} ${reg[2]}${reg[3] ? ` ${reg[3]}` : ""}` : `HRB ${worded[1]}`;
+    out.number = reg ? `${reg[1].replace(/\s/g, "").toUpperCase().replace("GNR", "GnR")} ${reg[2].replace(/\D/g, "")}${reg[3] ? ` ${reg[3]}` : ""}` : `HRB ${worded[1]}`;
     // A "B" after the number is how only Charlottenburg writes it, court named or not.
     const court = courtNear(text, hit.index) || (reg?.[3] === "B" ? "Berlin" : "");
     if (court) out.register = `Amtsgericht ${normaliseCourt(court)} ${out.number}`;
@@ -305,20 +328,20 @@ export function parseImprint(text) {
 // Register numbers run in order within a court, so a number below one known to predate
 // the window predates it too. Numbers near the edge can run a few weeks out of order
 // (Charlottenburg does), so one above any known number inside the window is left alone.
-// A company that moved seat gets a high number at its new court, which this cannot see:
-// that direction stays with the manual check.
+// A company that moved seat gets a high number at its new court, so it counts at the court
+// it came from (`movedFrom`), where its number and its first-entry date belong together.
 const registerParts = (register) => {
   const m = String(register ?? "").match(/^Amtsgericht (.+?) (HRB|HRA|GnR|PR|VR) (\d+)/);
   return m ? { court: m[1], kind: m[2], number: +m[3] } : null;
 };
-const registerKey = (register) => register.replace(/ [A-Z]{1,2}$/, "");
+export const registerKey = (register) => register.replace(/ [A-Z]{1,2}$/, "");
 export function olderThanWindow(register, known, windowStart) {
   const me = registerParts(register);
   if (!me) return null;
   let before = null;
   let inside = Infinity;
   for (const k of known) {
-    const p = registerParts(k.register);
+    const p = registerParts(k.movedFrom ?? k.register);
     if (!p || !k.registered || p.court !== me.court || p.kind !== me.kind) continue;
     if (k.registered >= windowStart) inside = Math.min(inside, p.number);
     else if (!before || p.number > before.number) before = { ...k, number: p.number };
@@ -447,7 +470,7 @@ const COURTS = {
   he: "Bad Homburg, Darmstadt, Eschwege, Frankfurt am Main, Friedberg, Fritzlar, Fulda, Gießen, Hanau, Kassel, Korbach, Königstein, Limburg, Marburg, Offenbach, Wetzlar, Wiesbaden",
   mv: "Neubrandenburg, Rostock, Schwerin, Stralsund",
   ni: "Aurich, Braunschweig, Göttingen, Hannover, Hildesheim, Lüneburg, Oldenburg, Osnabrück, Stade, Tostedt, Walsrode",
-  nw: "Aachen, Arnsberg, Bielefeld, Bochum, Bonn, Coesfeld, Dortmund, Duisburg, Düren, Düsseldorf, Essen, Gelsenkirchen, Gütersloh, Hagen, Hamm, Iserlohn, Kleve, Köln, Krefeld, Lemgo, Mönchengladbach, Münster, Neuss, Paderborn, Recklinghausen, Siegburg, Siegen, Steinfurt, Wesel, Wuppertal",
+  nw: "Aachen, Arnsberg, Bad Oeynhausen, Bielefeld, Bochum, Bonn, Coesfeld, Dortmund, Duisburg, Düren, Düsseldorf, Essen, Gelsenkirchen, Gütersloh, Hagen, Hamm, Iserlohn, Kleve, Köln, Krefeld, Lemgo, Mönchengladbach, Münster, Neuss, Paderborn, Recklinghausen, Siegburg, Siegen, Steinfurt, Wesel, Wuppertal",
   rp: "Bad Kreuznach, Kaiserslautern, Koblenz, Landau, Ludwigshafen am Rhein, Mainz, Montabaur, Wittlich, Zweibrücken",
   sl: "Saarbrücken",
   sn: "Chemnitz, Dresden, Leipzig",
@@ -465,6 +488,32 @@ const COURT_LETTERS = {
 const pathWord = (s) => s.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss").replace(/[() ]+/g, "-").replace(/-$/, "");
 
 const parseRegister = (register) => String(register ?? "").match(/^Amtsgericht (.+?) (HRB|HRA|GnR) (\d+)/);
+
+// The Startups page covers NRW only, and the register court is where the legal seat is.
+// Returns the court when it is known and not NRW's; a court not in the list above, or no
+// register at all, settles nothing, and the lead goes to a person.
+export function outsideNrw(register) {
+  const m = parseRegister(register);
+  if (!m) return null;
+  const court = m[1].replace(" (Berlin)", "").replace(/ \((?!Oder).*\)$/, "");
+  const state = COURT_STATE.get(court);
+  return state && state !== "nw" ? m[1] : null;
+}
+
+// Without a register court, a lead must at least name an NRW place, in its imprint or the
+// article, or it is left out: the national sources write about startups everywhere.
+const NRW_PLACES = new RegExp(`\\b(?:NRW|Nordrhein-Westfalen|North Rhine-Westphalia|Ruhrgebiet|Ruhr area|${[
+  "Aachen", "Bielefeld", "Bochum", "Bonn", "Bottrop", "Cologne", "Detmold", "Dortmund", "Duisburg", "Düren", "Düsseldorf",
+  "Duesseldorf", "Essen", "Euskirchen", "Gelsenkirchen", "Gütersloh", "Hagen", "Hamm", "Herne", "Hürth", "Iserlohn",
+  "Jülich", "Köln", "Krefeld", "Lemgo", "Leverkusen", "Lünen", "Minden", "Moers", "Mönchengladbach", "Mülheim an der Ruhr",
+  "Münster", "Neuss", "Oberhausen", "Paderborn", "Ratingen", "Recklinghausen", "Remscheid", "Sankt Augustin", "Siegburg",
+  "Siegen", "Solingen", "Troisdorf", "Witten", "Wuppertal",
+].join("|")})\\b`);
+export const namesNrwPlace = (...texts) => texts.some(t => NRW_PLACES.test(String(t ?? "")));
+
+// Robonn's home area: Bonn and the Rhein-Sieg-Kreis (data/regions.js). Its leads rank first.
+const HOME_CITIES = new Set(loadNrw().homeArea.cities);
+export const isHomeCity = (city) => HOME_CITIES.has(String(city ?? "").trim());
 
 // The addresses to try for a register entry, best guess first; none for a court not in
 // the list above. Most pages answer to court and number alone. Charlottenburg's only
@@ -550,6 +599,8 @@ export async function readFirstEntry(register, legalName, hops = 2) {
 // even one that could not be trusted to rule it in.
 export function judge(imprint, first, known, windowStart) {
   if (imprint.foreign) return { why: "the imprint names a company abroad" };
+  const outside = outsideNrw(imprint.register);
+  if (outside) return { why: `registered outside NRW (Amtsgericht ${outside})` };
   if (imprint.register) {
     const twin = known.registers.get(registerKey(imprint.register));
     if (twin) return { why: `same register entry as ${twin}` };
@@ -570,25 +621,25 @@ export function judge(imprint, first, known, windowStart) {
   return { problem, ...(first.registerPage ? { registerPage: first.registerPage } : {}) };
 }
 
+// Read a company's imprint, then judge it. The register page costs the mirror up to three
+// requests, so it is read only if the imprint and our own data have not settled the matter.
+export async function assess(website, known, windowStart, read = { imprint: readImprint, firstEntry: readFirstEntry }) {
+  const imprint = website ? await read.imprint(website) : { problem: "the article links no website" };
+  const offline = judge(imprint, {}, known, windowStart);
+  if (offline.why || !imprint.register) return { ...imprint, ...offline };
+  const first = await read.firstEntry(imprint.register, imprint.legalName);
+  return { ...imprint, ...judge(imprint, first, known, windowStart) };
+}
+
 // ── The dataset ───────────────────────────────────────────────────────────────
 
-const load = (file, varName) =>
-  new Function(`${readFileSync(join(ROOT, file), "utf8")};return ${varName};`)();
-
-// Keep in step with `sources` in scripts/validate.mjs.
-function loadKnown() {
-  const review = load(REVIEW_FILE, "NEW_STARTUP_REVIEW");
-  const entries = [
-    ...load("data/companies/global.js", "COMPANIES_GLOBAL"),
-    ...load("data/companies/big.js", "COMPANIES_BIG"),
-    ...load("data/companies/mid.js", "COMPANIES_MID"),
-    ...load("data/companies/startup.js", "COMPANIES_STARTUP"),
-    ...load("data/companies/new-startups.js", "NEW_STARTUPS"),
-    ...load("data/institutes.js", "INSTITUTES"),
-    ...review.rejected,
-    ...review.leads,
-  ];
-  const seen = JSON.parse(readFileSync(join(ROOT, SEEN_FILE), "utf8"));
+// `exceptHost` leaves out one website's own entry, so that a company already on file can be
+// checked again without being called its own duplicate.
+function loadKnown(exceptHost = null) {
+  const review = loadReview();
+  const entries = [...loadEntries(), ...review.rejected, ...review.leads]
+    .filter(e => !exceptHost || hostOf(e.website) !== exceptHost);
+  const seen = loadSeen();
   const names = new Set();
   const hosts = new Set();
   const registers = new Map();
@@ -615,7 +666,7 @@ export function addLeads(src, leads) {
   const body = m[2].trimEnd();
   const added = leads.map(leadSource).join(",\n");
   const next = src.slice(0, m.index) + m[1] + (body ? `${body},\n` : "\n") + added + m[3];
-  const count = (s) => new Function(`${s};return NEW_STARTUP_REVIEW.leads.length;`)();
+  const count = (s) => evaluate(s, "NEW_STARTUP_REVIEW").leads.length;
   if (count(next) !== count(src) + leads.length) throw new Error(`${REVIEW_FILE}: leads were not added cleanly`);
   return next;
 }
@@ -697,8 +748,31 @@ async function readSource(source, since) {
   return JSON.parse(body);
 }
 
+// One line per site: everything the five-step check needs from the imprint and the register.
+export function renderCheck(website, v) {
+  const verdict = v.why ? `left out: ${v.why}`
+    : v.registered ? `in the window, first entry ${v.registered}${v.movedFrom ? ` (moved from ${v.movedFrom})` : ""}`
+    : `needs a look: ${v.problem}`;
+  return [`${hostOf(website)}: ${verdict}`, v.onFile && `already on file as ${v.onFile}`, v.legalName, v.city, v.register, v.imprint, v.registerPage].filter(Boolean).join(" | ");
+}
+
+async function checkSites(sites, windowStart) {
+  const urls = sites.map(s => (/^https?:\/\//.test(s) ? s : `https://${s}`));
+  if (!urls.length || urls.some(u => !hostOf(u).includes("."))) {
+    console.error("✗ --check needs websites, e.g. --check https://fuzzware.io");
+    process.exit(2);
+  }
+  const { entries } = loadKnown();
+  for (const [i, url] of urls.entries()) {
+    if (i) await sleep(PAUSE_MS);
+    const onFile = entries.find(e => hostOf(e.website) === hostOf(url))?.name;
+    console.log(renderCheck(url, { ...await assess(url, loadKnown(hostOf(url)), windowStart), onFile }));
+  }
+}
+
 async function main() {
   const argv = process.argv.slice(2);
+  if (argv.includes("--check")) return checkSites(argv.filter(a => !a.startsWith("--")), windowStartOn());
   const flag = (name) => { const i = argv.indexOf(name); return i === -1 ? null : argv[i + 1]; };
   const write = argv.includes("--write");
   const reportFile = flag("--report");
@@ -709,10 +783,9 @@ async function main() {
   }
 
   const now = new Date();
-  const iso = (d) => d.toISOString().slice(0, 10);
-  const today = iso(now);
-  const since = sinceArg ?? iso(new Date(now.getTime() - LOOKBACK_DAYS * 864e5));
-  const windowStart = iso(new Date(Date.UTC(now.getUTCFullYear() - WINDOW_YEARS, now.getUTCMonth(), now.getUTCDate())));
+  const today = isoDay(now);
+  const since = sinceArg ?? isoDay(new Date(now.getTime() - LOOKBACK_DAYS * 864e5));
+  const windowStart = windowStartOn(now);
   const known = loadKnown();
 
   // 1. Read the sources. One that fails is reported and the rest carry on.
@@ -726,7 +799,7 @@ async function main() {
         for (const c of source.read(post)) {
           names++;
           const key = normName(c.name);
-          if (!found.has(key)) found.set(key, { ...c, article: post.link, published: post.date.slice(0, 10), source: source.label });
+          if (!found.has(key)) found.set(key, { ...c, article: post.link, published: post.date.slice(0, 10), source: source.label, nrw: !!source.nrw });
         }
       }
       read.push({ label: source.label, posts: posts.length, names });
@@ -756,21 +829,22 @@ async function main() {
   const remembered = [];
   candidates.sort((a, b) => b.strong - a.strong);
   for (const c of candidates) {
-    const imprint = c.website ? await readImprint(c.website) : { problem: "the article links no website" };
-    const first = imprint.register ? await readFirstEntry(imprint.register, imprint.legalName) : {};
-    const verdict = judge(imprint, first, known, windowStart);
+    const verdict = await assess(c.website, known, windowStart);
     process.stderr.write(`  ${c.name}: ${verdict.why ?? verdict.registered ?? verdict.problem}\n`);
+    if (!verdict.why && !verdict.register && !c.nrw && !namesNrwPlace(verdict.city, c.text))
+      verdict.why = "no register court, and neither the imprint nor the article names a place in NRW";
     if (verdict.why) {
       leftOut.push({ ...c, why: verdict.why });
       remembered.push({ name: c.name, host: hostOf(c.website), found: today, outcome: verdict.why, source: c.article });
     } else {
-      assessed.push({ ...c, ...imprint, ...verdict, city: imprint.city || cityFromText(c.text) });
+      assessed.push({ ...c, ...verdict, city: verdict.city || (c.nrw ? "" : cityFromText(c.text)) });
     }
     if (c.website) await sleep(PAUSE_MS);
   }
 
-  // 4. Best first: mission over weak, a settled date over none, a register over none, newest first.
-  assessed.sort((a, b) => b.strong - a.strong || !!b.registered - !!a.registered || !!b.register - !!a.register || b.published.localeCompare(a.published));
+  // 4. Best first: Bonn/Rhein-Sieg, then mission over weak, a settled date over none, a
+  //    register over none, newest first.
+  assessed.sort((a, b) => isHomeCity(b.city) - isHomeCity(a.city) || b.strong - a.strong || !!b.registered - !!a.registered || !!b.register - !!a.register || b.published.localeCompare(a.published));
   const proposals = assessed.slice(0, MAX_PROPOSALS);
   const heldBack = assessed.length - proposals.length;
 
@@ -782,6 +856,7 @@ async function main() {
     const leads = proposals.map(p => ({
       name: p.name,
       ...(p.city ? { city: p.city } : {}),
+      state: SCOPE_STATE,
       note: `sector guess: ${p.sector}; from ${p.source}${p.problem ? `; ${p.problem}` : ""}`,
       ...(p.website ? { website: p.website } : {}),
       source: p.article,

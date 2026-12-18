@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-16",
   "seen": [
     {"name":"MuRay","host":"muray.tech","found":"2026-11-07","outcome":"proposed","source":"https://www.hamburg-startups.net/millionenschwere-finanzierungsrunden-fuer-muray-und-hansetherm/"},
     {"name":"hansetherm","host":"hansetherm.de","found":"2026-11-07","outcome":"proposed","source":"https://www.hamburg-startups.net/millionenschwere-finanzierungsrunden-fuer-muray-und-hansetherm/"},
@@ -19,6 +19,8 @@
     {"name":"Pudu Robotics","host":"pudurobotics.com","found":"2026-12-09","outcome":"proposed","source":"https://roboticsandautomationnews.com/2026/11/18/pudu-robotics-rides-the-tidal-wave-of-chinas-ai-revolution/107193/"},
     {"name":"scaile","host":"scaile.tech","found":"2026-12-09","outcome":"proposed","source":"https://www.hamburg-startups.net/premium-gruppe-von-axel-springer-beteiligt-sich-an-scaile/"},
     {"name":"Qynara","host":"qynara.de","found":"2026-12-09","outcome":"proposed","source":"https://www.hamburg-startups.net/das-startup-qynara-steht-fuer-den-innovationsstandort-altona/"},
-    {"name":"Music WorX","host":"kreativgesellschaft.org","found":"2026-12-09","outcome":"the register page shows 2009-06-19, before the window","source":"https://www.hamburg-startups.net/music-worx-pitch-2026-zeigte-die-startup-vielfalt-der-branche/"}
+    {"name":"Music WorX","host":"kreativgesellschaft.org","found":"2026-12-09","outcome":"the register page shows 2009-06-19, before the window","source":"https://www.hamburg-startups.net/music-worx-pitch-2026-zeigte-die-startup-vielfalt-der-branche/"},
+    {"name":"Acturo","host":"acturo-ai.com","found":"2026-12-16","outcome":"proposed","source":"https://www.hamburg-startups.net/frisches-geld-fuer-acturo-und-trip-panda/"},
+    {"name":"Trip-Panda","host":"trip-panda.com","found":"2026-12-16","outcome":"proposed","source":"https://www.hamburg-startups.net/frisches-geld-fuer-acturo-und-trip-panda/"}
   ]
 }

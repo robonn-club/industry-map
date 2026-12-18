@@ -65,21 +65,11 @@ const ENTITIES = [
   ...INSTITUTES.map(e => Object.assign(e, { isInstitute: true })),
 ];
 
-// Startups founded in the last three years (the rule is in js/common.js) wear a
+// NRW startups founded in the last three years (the rule is in js/common.js) wear a
 // gold ring on the map and link to their register entry and sources on the
 // startups page. Everything else about them lives on that page.
 ENTITIES.forEach(c => { c.isNew = isNewStartup(c); });
 const NEW_ENTITIES = ENTITIES.filter(c => c.isNew);
-
-// ── Haversine distance (km) ───────────────────────────────────────────────────
-
-function haversine(lat1, lng1, lat2, lng2) {
-  const R = 6371, rad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 // Distance from the active origin is cached on each entity so the filter, the
 // list and the popups all read one value. Recompute whenever the origin changes.
@@ -160,9 +150,10 @@ const ESRI_TILE_OPTS = { maxZoom: 19, maxNativeZoom: 16, attribution: ESRI_ATTR 
 L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
   ESRI_TILE_OPTS).addTo(map);
 
-// City / region names, as a separate transparent overlay.
+// City / region names, as a separate transparent overlay. It starts at zoom 7, because in
+// the country view the label tiles made up a quarter of a first visit's download.
 L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-  { ...ESRI_TILE_OPTS, attribution: '' }).addTo(map);
+  { ...ESRI_TILE_OPTS, attribution: '', minZoom: 7 }).addTo(map);
 
 // Overlay panes sit above the tiles (z 200) but below the markers (paths in the
 // overlayPane at z 400), so the interactive states never cover the dots.
@@ -698,20 +689,22 @@ function openPanel(region) {
     .map(r => `<button class="conn-tag" data-rid="${escapeAttr(r.id)}">${esc(r.name)}</button>`)
     .join('');
 
-  // New startups here, next to how many the national count says were founded
-  // here. An empty list beside a three-digit national figure is a gap in this
-  // map, not in the state, and the panel says so.
+  // New startups are tracked in NRW only (js/common.js), so only NRW's panel
+  // lists them, next to how many the national count says were founded there. An
+  // empty list beside a three-digit count is a gap in this map, not in the state.
   const newHere = NEW_ENTITIES.filter(c => c.state === region.id)
     .sort((a, b) => b.registered.localeCompare(a.registered));
   const natHere = NATIONAL.states[region.id];
   const natLine = natHere !== undefined
     ? `<p class="panel-note">${natHere} startups were founded in ${esc(region.name)} in ${esc(NATIONAL_LATEST_LABEL)} alone, by the national count.
-        <a href="${STARTUPS_PAGE}?r=${escapeAttr(region.id)}">Startups page &rarr;</a></p>`
+        <a href="${STARTUPS_PAGE}">Startups page &rarr;</a></p>`
     : '';
-  const newHtml = newHere.length
-    ? `<div class="panel-conns">${newHere.map(c =>
-        `<button class="conn-tag new-tag-btn" data-locate="${escapeAttr(c.name)}">${esc(c.name)}</button>`).join('')}</div>${natLine}`
-    : `<p class="panel-empty">None on this map yet.</p>${natLine}`;
+  const newHtml = region.id !== NEW_SCOPE_STATE ? '' : `
+    <div class="panel-sec">NEW STARTUPS &mdash; ${newHere.length} listed</div>
+    ${newHere.length
+      ? `<div class="panel-conns">${newHere.map(c =>
+          `<button class="conn-tag new-tag-btn" data-locate="${escapeAttr(c.name)}">${esc(c.name)}</button>`).join('')}</div>`
+      : '<p class="panel-empty">None on this map yet.</p>'}${natLine}`;
 
   panelContent.innerHTML = `
     <div class="panel-name">${esc(region.name)}</div>
@@ -719,7 +712,6 @@ function openPanel(region) {
     <p class="panel-overview">${esc(region.overview)}</p>
     <div class="panel-sec">SECTOR BREAKDOWN &mdash; ${total} ${total === 1 ? 'entry' : 'entries'}</div>
     ${barsHtml || '<p class="panel-empty">Nothing tracked here yet.</p>'}
-    <div class="panel-sec">NEW STARTUPS &mdash; ${newHere.length} listed</div>
     ${newHtml}
     <div class="panel-sec">KEY STRENGTHS</div>
     <ul class="panel-strengths">${region.strengths.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
@@ -1079,7 +1071,7 @@ SIZE_CONFIG.forEach(s => {
 document.getElementById('legend-types').insertAdjacentHTML('beforeend',
   `<div class="leg-row"><span class="leg-size-slot"><span class="leg-dot"></span></span><span>Company</span></div>
    <div class="leg-row"><span class="leg-size-slot"><span class="leg-ring"></span></span><span>Institute</span></div>
-   <div class="leg-row"><span class="leg-size-slot"><span class="leg-new"><span class="leg-dot"></span></span></span><a href="${STARTUPS_PAGE}" class="leg-link">New startup (≤ 3 yrs)</a></div>`);
+   <div class="leg-row"><span class="leg-size-slot"><span class="leg-new"><span class="leg-dot"></span></span></span><a href="${STARTUPS_PAGE}" class="leg-link">New NRW startup (≤ 3 yrs)</a></div>`);
 
 // Collapse the legend to a small info chip in the corner; click it to reopen.
 const legendCollapse = document.getElementById('legend-collapse');

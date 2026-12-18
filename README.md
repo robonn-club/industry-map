@@ -7,9 +7,9 @@ or a partner. Built by [Robonn](https://robonn.de), the robotics club at Univers
 
 - **Over 300 companies and labs** in seven sectors. Filter by sector, type, state or distance from a
   university city; press `/` to search. Every link keeps its filters, so you can share what you see.
-- **[New startups](https://robonn-club.github.io/industry-map/startups.html)**: tech startups
-  registered in the last three years, each checked against the commercial register
-  ([how](NEW-STARTUPS.md)).
+- **[New startups in NRW](https://robonn-club.github.io/industry-map/startups.html)**: tech startups
+  registered in North Rhine-Westphalia in the last three years, Bonn first, each checked against the
+  commercial register ([how](NEW-STARTUPS.md)).
 - **[Pixel view](https://robonn-club.github.io/industry-map/pixel.html)**: the same entries as
   buildings on a pixel-art model of Germany.
 
@@ -22,7 +22,7 @@ One entry, no code: see [CONTRIBUTING.md](CONTRIBUTING.md). To work on the code,
 
 Basemap © [Esri](https://www.esri.com/) and [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors · state boundaries © GeoBasis-DE / BKG ([dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)),
-via [deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) · national startup counts:
+via [deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) · startup founding counts:
 [Startup-Verband and startupdetector](https://startupverband.de/media/file/rs-nextgenerationstartupneugruendungenh12026)
 · register entries via [North Data](https://www.northdata.de) · built with
 [Leaflet](https://leafletjs.com/) and [mapshaper](https://github.com/mbloch/mapshaper).

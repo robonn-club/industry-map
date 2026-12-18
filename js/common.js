@@ -1,7 +1,7 @@
 // Shared by the map (index.html → js/app.js), the startups page
 // (startups.html → js/startups.js) and the pixel view (pixel.html → js/pixel.js):
-// the sector palette, HTML escaping, and the rule that makes a startup "new". Load
-// it after the data files and before a page's own script.
+// the sector palette, HTML escaping, distance, and the rule that makes a startup
+// "new". Load it after the data files and before a page's own script.
 
 // ── Sectors ───────────────────────────────────────────────────────────────────
 
@@ -75,16 +75,31 @@ function jobsUrl(c) {
 // so calling both "Find roles" hid the more useful half.
 const jobsLabel = (c) => (isStudentFriendly(c) ? 'Thesis &amp; HiWi roles' : 'Find roles');
 
-// ── New startups: a rolling three-year window ─────────────────────────────────
-// A startup counts as new while its first commercial-register entry falls in the
-// last three years, measured to the day. The register date is the one every entry
+// ── Distance ──────────────────────────────────────────────────────────────────
+
+// Great-circle distance in km. The map measures from the chosen origin; the
+// startups page measures from Bonn, Robonn's home.
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ── New startups: NRW, a rolling three-year window ────────────────────────────
+// A startup counts as new while it is in NRW and its first commercial-register
+// entry falls in the last three years, measured to the day. NRW only, because the
+// club can check its own region properly; startups elsewhere are ordinary companies
+// on the map (see NEW-STARTUPS.md). The register date is the one every entry
 // carries and anyone can check, and it is what national startup counts use, so
 // the coverage figure compares like with like. A startup whose own stated
 // founding year is already older than the window is not new, whatever its
 // register date says. Entries age out on their own: no file has to change.
-// scripts/new-startups.mjs applies the same rule.
+// scripts/lib/data.mjs holds the same rule for the scripts.
 
 const NEW_WINDOW_YEARS = 3;
+const NEW_SCOPE_STATE = 'nrw';
 const NEW_COLOR = '#E3A72F';   // the gold ring around a new startup's dot
 const STARTUPS_PAGE = 'startups.html';
 
@@ -96,8 +111,8 @@ const NEW_SINCE = (() => {
 })();
 
 function isNewStartup(c) {
-  return !c.isInstitute && c.status !== 'inactive' && typeof c.registered === 'string'
-    && c.registered >= NEW_SINCE && !(c.founded && c.founded < +NEW_SINCE.slice(0, 4));
+  return !c.isInstitute && c.state === NEW_SCOPE_STATE && c.status !== 'inactive'
+    && typeof c.registered === 'string' && c.registered >= NEW_SINCE && !(c.founded && c.founded < +NEW_SINCE.slice(0, 4));
 }
 
 // Each startup's card on the startups page has a stable anchor, so the map's
@@ -110,8 +125,7 @@ const fmtDay = iso => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]} ${is
 
 // The national baseline (Startup-Verband / startupdetector): half-year counts of
 // startups as they enter the commercial register, all sectors, plus a per-state
-// split of the latest half-year. Maintained in new-startups.review.js.
-const NATIONAL = NEW_STARTUP_REVIEW.national;
+// split of the latest half-year. NATIONAL comes from data/national.js, loaded first.
 const HALF_KEYS = Object.keys(NATIONAL.halfYears).sort();
 const halfRange = key => {
   const [y, h] = key.split('-');

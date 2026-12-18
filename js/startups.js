@@ -1,21 +1,37 @@
-// The startups page (startups.html): tech startups founded in Germany in the
-// last three years, each with its register entry and sources, followed by how
-// complete the list is. The data is data/companies/new-startups.js and
-// new-startups.review.js; the sector palette, escaping, the roles link and the
-// three-year rule come from js/common.js, shared with the map.
+// The startups page (startups.html): tech startups founded in North
+// Rhine-Westphalia in the last three years, Bonn/Rhein-Sieg first, each with its
+// register entry and sources, followed by how complete the list is. The data is
+// data/companies/new-startups.js, new-startups.review.js, data/regions.js and
+// data/national.js; the sector palette, escaping, distance, the roles link and the
+// NRW three-year rule come from js/common.js, shared with the map.
 // Method: NEW-STARTUPS.md.
 
 const REPO = 'https://github.com/robonn-club/industry-map/blob/main/';
+
+// ── NRW: the home area and the register courts (data/regions.js) ─────────────
+
+const NRW = REGIONS.find(r => r.id === NEW_SCOPE_STATE);
+const HOME_NAME = NRW.homeArea.name;
+const HOME_CITIES = new Set(NRW.homeArea.cities);
+const isHomeArea = c => HOME_CITIES.has(c.city);
+const BONN = { lat: 50.7374, lng: 7.0982 };
+const kmFromBonn = c => Math.round(haversine(c.lat, c.lng, BONN.lat, BONN.lng));
+// "Amtsgericht Köln HRB 121273" → "Köln"
+const courtOf = register => (/^Amtsgericht (.+?) (?:HRB|HRA|GnR|PR|VR) /.exec(register || '') || [])[1] ?? '';
+const NRW_COURTS = new Set(NRW.registerCourts);
+const isNrwCourt = register => NRW_COURTS.has(courtOf(register));
 
 // Every active startup still inside the window, newest register entry first.
 // Inactive ones stay in the data file as a record and are named in the coverage
 // panel, never listed as startups.
 const STARTUPS = NEW_STARTUPS.filter(isNewStartup)
   .sort((a, b) => b.registered.localeCompare(a.registered) || a.name.localeCompare(b.name));
-const INACTIVE = NEW_STARTUPS.filter(c => c.status === 'inactive');
-
-const STATE_NAME = Object.fromEntries(REGIONS.map(r => [r.id, r.name]));
-const stateName = id => STATE_NAME[id] ?? id;
+const INACTIVE = NEW_STARTUPS.filter(c => c.state === NEW_SCOPE_STATE && c.status === 'inactive');
+// The review file also keeps candidates from outside NRW, so that nobody checks
+// them twice. The page shows NRW's: the register court decides, and a lead whose
+// register entry is still unknown says so with `state`.
+const REJECTED = NEW_STARTUP_REVIEW.rejected.filter(r => isNrwCourt(r.register));
+const LEADS = NEW_STARTUP_REVIEW.leads.filter(l => (l.register ? isNrwCourt(l.register) : l.state === NEW_SCOPE_STATE));
 
 const REASON_LABEL = {
   'before-window': 'registered before the window',
@@ -29,29 +45,31 @@ const REASON_LABEL = {
 const SOURCE_LABEL = { register: 'Register', company: 'Imprint', press: 'Press', institution: 'Institution' };
 
 const fmtMonth = iso => `${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
-// "Munich, Bavaria", but "Berlin" rather than "Berlin, Berlin" for the city-states.
-const placeOf = c => (stateName(c.state) === c.city ? c.city : `${c.city}, ${stateName(c.state)}`);
+// "Bochum, 82 km from Bonn"; a startup in Bonn itself needs no distance.
+const placeOf = c => (c.city === 'Bonn' ? 'Bonn' : `${c.city}, ${kmFromBonn(c)} km from Bonn`);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // ── Coverage arithmetic ───────────────────────────────────────────────────────
-// The national count for the same window: each half-year the report covers is
-// prorated by the days it overlaps the window, and the months it has not reached
-// yet are extrapolated from its latest daily rate — kept separate, so the page
-// can say how much of the figure is an estimate. scripts/new-startups.mjs does
-// the same sum.
+// NRW's startup foundings in the same window. The reports count them per year
+// ("2025") or per half-year ("2026-H1"): each period is prorated by the days it
+// overlaps the window, and the days after the latest one are extrapolated from its
+// daily rate. That part is kept separate, so the page can say how much of the
+// figure is an estimate. scripts/new-startups.mjs does the same sum.
 
-const daysBetween = (a, b) => Math.max(0, (Date.parse(b) - Date.parse(a)) / 864e5);
+const DAY_MS = 864e5;
+const daysBetween = (a, b) => Math.max(0, (Date.parse(b) - Date.parse(a)) / DAY_MS);
+const periodRange = key => (key.includes('-H') ? halfRange(key) : [`${key}-01-01`, `${+key + 1}-01-01`]);
 
-function nationalEstimate() {
-  const end = isoDay(new Date(Date.parse(TODAY) + 864e5));   // the window includes today
+function foundingsInWindow(periods) {
+  const end = isoDay(new Date(Date.parse(TODAY) + DAY_MS));   // the window includes today
+  const keys = Object.keys(periods).sort((a, b) => periodRange(a)[0].localeCompare(periodRange(b)[0]));
   let counted = 0;
-  for (const k of HALF_KEYS) {
-    const [s, e] = halfRange(k);
-    counted += NATIONAL.halfYears[k] * daysBetween(s < NEW_SINCE ? NEW_SINCE : s, e > end ? end : e) / daysBetween(s, e);
+  for (const k of keys) {
+    const [s, e] = periodRange(k);
+    counted += periods[k] * daysBetween(s < NEW_SINCE ? NEW_SINCE : s, e > end ? end : e) / daysBetween(s, e);
   }
-  const lastKey = HALF_KEYS[HALF_KEYS.length - 1];
-  const [ls, le] = halfRange(lastKey);
-  const rate = NATIONAL.halfYears[lastKey] / daysBetween(ls, le);
+  const [ls, le] = periodRange(keys[keys.length - 1]);
+  const rate = periods[keys[keys.length - 1]] / daysBetween(ls, le);
   const extrapolated = rate * daysBetween(le > NEW_SINCE ? le : NEW_SINCE, end);
   return { total: counted + extrapolated, extrapolated, since: le };
 }
@@ -62,28 +80,37 @@ const pct = (part, whole) => {
   const p = 100 * part / whole;
   return p >= 1 ? `${p.toFixed(0)}%` : `${p.toFixed(1)}%`;
 };
-const EST = nationalEstimate();
+const EST = foundingsInWindow(NATIONAL.nrw.periods);
 
-// ── Filters: sectors (several), one state, free text — kept in the URL ───────
-//   s  sectors, comma-separated   r  Bundesland id   q  search text
+// ── Filters: sectors (several), one area, free text — kept in the URL ────────
+//   s  sectors, comma-separated   a  area: "bonn-rhein-sieg" or a city   q  search text
+// The areas are Robonn's home area first, then every other city on the list,
+// nearest to Bonn first.
 
-const active = { sectors: new Set(), state: '', q: '' };
+const HOME_KEY = 'bonn-rhein-sieg';
+const CITIES = [...new Set(STARTUPS.filter(c => !isHomeArea(c)).map(c => c.city))]
+  .map(city => ({ city, km: kmFromBonn(STARTUPS.find(c => c.city === city)) }))
+  .sort((a, b) => a.km - b.km || a.city.localeCompare(b.city));
+
+const active = { sectors: new Set(), area: '', q: '' };
 
 const sectorOk = c => active.sectors.size === 0 || active.sectors.has(c.sector);
-const stateOk = c => !active.state || c.state === active.state;
-const textOk = c => !active.q || [c.name, c.legalName, c.city, stateName(c.state), c.description]
+const inArea = (c, key) => !key || (key === HOME_KEY ? isHomeArea(c) : c.city === key);
+const areaOk = c => inArea(c, active.area);
+const textOk = c => !active.q || [c.name, c.legalName, c.city, c.description]
   .join(' ').toLowerCase().includes(active.q.toLowerCase());
-const passes = c => sectorOk(c) && stateOk(c) && textOk(c);
-const anyFilter = () => active.sectors.size > 0 || !!active.state || !!active.q;
+const passes = c => sectorOk(c) && areaOk(c) && textOk(c);
+const anyFilter = () => active.sectors.size > 0 || !!active.area || !!active.q;
 
 function clearFilters() {
-  active.sectors.clear(); active.state = ''; active.q = '';
+  active.sectors.clear(); active.area = ''; active.q = '';
 }
 
 function readUrl() {
   const p = new URLSearchParams(location.search);
   (p.get('s') || '').split(',').forEach(s => { if (SECTOR_CONFIG[s]) active.sectors.add(s); });
-  if (STATE_NAME[p.get('r')]) active.state = p.get('r');
+  const a = p.get('a');
+  if (a === HOME_KEY || CITIES.some(x => x.city === a)) active.area = a;
   active.q = (p.get('q') || '').trim();
 }
 
@@ -91,7 +118,8 @@ function syncUrl() {
   const url = new URL(location.href);
   const set = (k, v) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k));
   set('s', [...active.sectors].join(','));
-  set('r', active.state);
+  set('a', active.area);
+  url.searchParams.delete('r');          // the old state filter: NRW is the whole page now
   set('q', active.q);
   history.replaceState(null, '', url);
 }
@@ -99,16 +127,16 @@ function syncUrl() {
 // ── Hero: four numbers, and how far to trust the last one ────────────────────
 
 function renderHero() {
-  const states = new Set(STARTUPS.map(c => c.state)).size;
+  const home = STARTUPS.filter(isHomeArea).length;
   const sectors = new Set(STARTUPS.map(c => c.sector)).size;
   const total = Object.keys(SECTOR_CONFIG).length;
   const stat = (value, label) => `<div class="su-stat"><dt>${label}</dt><dd>${value}</dd></div>`;
   document.getElementById('su-stats').innerHTML = [
-    stat(STARTUPS.length, 'startups listed'),
-    stat(`${states}<span class="su-of"> of 16</span>`, 'states'),
+    stat(STARTUPS.length, 'startups listed in NRW'),
+    stat(home, `in ${esc(HOME_NAME)}`),
     stat(sectors === total ? `${sectors}` : `${sectors}<span class="su-of"> of ${total}</span>`, 'sectors'),
     stat(`≈${pct(STARTUPS.length, EST.total)}`,
-      `of all startups founded in that time &middot; <a href="#su-coverage">how complete?</a>`),
+      `of NRW's startups founded in that time &middot; <a href="#su-coverage">how complete?</a>`),
   ].join('');
 }
 
@@ -256,7 +284,7 @@ new ResizeObserver(() => {
 // ── Toolbar ───────────────────────────────────────────────────────────────────
 
 const sectorBox = document.getElementById('su-sectors');
-const stateSelect = document.getElementById('su-state');
+const areaSelect = document.getElementById('su-area');
 const searchInput = document.getElementById('su-search');
 const clearBtn = document.getElementById('su-clear');
 
@@ -277,7 +305,7 @@ const clearBtn = document.getElementById('su-clear');
     sectorBox.appendChild(btn);
   });
 
-stateSelect.addEventListener('change', () => { active.state = stateSelect.value; render(); });
+areaSelect.addEventListener('change', () => { active.area = areaSelect.value; render(); });
 searchInput.addEventListener('input', () => { active.q = searchInput.value.trim(); render(); });
 clearBtn.addEventListener('click', () => { clearFilters(); render(); });
 
@@ -292,7 +320,7 @@ function renderControls() {
     b.classList.toggle('active', pressed);
     b.setAttribute('aria-pressed', String(pressed));
     if (s === 'all') return;
-    const n = STARTUPS.filter(c => c.sector === s && stateOk(c) && textOk(c)).length;
+    const n = STARTUPS.filter(c => c.sector === s && areaOk(c) && textOk(c)).length;
     b.querySelector('.chip-count').textContent = n;
     const empty = n === 0 && !active.sectors.has(s);
     b.classList.toggle('chip-empty', empty);
@@ -301,13 +329,12 @@ function renderControls() {
   });
   sectorBox.querySelector('[data-sector="all"] .chip-count').textContent = inScope;
 
-  // Every state is offered, the empty ones included: picking one shows the gap.
-  const inState = id => STARTUPS.filter(c => c.state === id && sectorOk(c) && textOk(c)).length;
-  const all = STARTUPS.filter(c => sectorOk(c) && textOk(c)).length;
-  stateSelect.innerHTML = `<option value="">All states (${all})</option>`
-    + REGIONS.slice().sort((a, b) => a.name.localeCompare(b.name))
-      .map(r => `<option value="${escapeAttr(r.id)}">${esc(r.name)} (${inState(r.id)})</option>`).join('');
-  stateSelect.value = active.state;
+  // The home area is always offered, even when empty: picking it shows the gap.
+  const inAreaN = key => STARTUPS.filter(c => inArea(c, key) && sectorOk(c) && textOk(c)).length;
+  const option = (key, label) => `<option value="${escapeAttr(key)}">${esc(label)} (${inAreaN(key)})</option>`;
+  areaSelect.innerHTML = option('', 'All NRW') + option(HOME_KEY, HOME_NAME)
+    + (CITIES.length ? `<optgroup label="Elsewhere in NRW">${CITIES.map(x => option(x.city, x.city)).join('')}</optgroup>` : '');
+  areaSelect.value = active.area;
   if (searchInput.value.trim() !== active.q) searchInput.value = active.q;
   clearBtn.hidden = !anyFilter();
 }
@@ -341,18 +368,28 @@ function cardHtml(c) {
   </article>`;
 }
 
-function emptyHtml() {
-  // A state with nothing listed at all is a gap in this list, not in the state:
-  // say how many startups the national count puts there.
-  if (active.state && !STARTUPS.some(c => c.state === active.state)) {
-    const natHere = NATIONAL.states[active.state];
-    return `<div class="su-empty">
-      <p><strong>None listed in ${esc(stateName(active.state))} yet.</strong>
-        ${natHere !== undefined ? `${natHere} startups were founded there in ${esc(NATIONAL_LATEST_LABEL)} alone, by the national count, so this is a gap in the list, not in the state.` : ''}</p>
-      <p><a href="${REPO}CONTRIBUTING.md#add-a-new-startup" target="_blank" rel="noopener noreferrer">Suggest one</a>
-        or <button type="button" class="su-empty-clear">show all states</button>.</p>
+const SUGGEST = `<a href="${REPO}CONTRIBUTING.md#add-a-new-startup" target="_blank" rel="noopener noreferrer">Suggest one</a>`;
+
+// Bonn/Rhein-Sieg comes first and never disappears without saying why: an empty
+// home area is a gap in this list, and the page asks for help filling it.
+function homeHtml(list) {
+  const cards = list.filter(isHomeArea);
+  let body;
+  if (cards.length) body = `<div class="su-cards">${cards.map(cardHtml).join('')}</div>`;
+  else if (!STARTUPS.some(isHomeArea)) body = `<div class="su-empty su-empty-home">
+      <p><strong>No startup in ${esc(HOME_NAME)} has passed the check yet.</strong>
+        Bonn's universities, institutes and hubs spin out young companies every year, so this is a gap
+        in the list. Know one founded since ${esc(fmtDay(NEW_SINCE))}? ${SUGGEST}.</p>
     </div>`;
-  }
+  else body = `<div class="su-empty su-empty-home"><p>None in ${esc(HOME_NAME)} match these filters.</p></div>`;
+  return `<section class="su-year su-home" aria-labelledby="su-home-title">
+    <h2 class="su-year-title" id="su-home-title">${esc(HOME_NAME)} <span class="su-n">${cards.length}</span>
+      <span class="su-year-note">Robonn's home</span></h2>
+    ${body}
+  </section>`;
+}
+
+function emptyHtml() {
   return `<div class="su-empty">
     <p><strong>No startups match these filters.</strong></p>
     <p><button type="button" class="su-empty-clear">Clear filters</button></p>
@@ -365,17 +402,20 @@ function renderList() {
     ? `Showing ${list.length} of ${STARTUPS.length}`
     : plural(STARTUPS.length, 'startup', 'startups');
 
-  // Grouped by the year of the register entry, newest first.
-  const years = [...new Set(list.map(c => c.registered.slice(0, 4)))];
-  document.getElementById('su-list').innerHTML = list.length
-    ? years.map(y => {
-        const cards = list.filter(c => c.registered.startsWith(y));
-        return `<section class="su-year" aria-labelledby="su-y-${y}">
-          <h2 class="su-year-title" id="su-y-${y}">Registered in ${y} <span class="su-n">${cards.length}</span></h2>
-          <div class="su-cards">${cards.map(cardHtml).join('')}</div>
-        </section>`;
-      }).join('')
-    : emptyHtml();
+  // The home area first (unless another city is picked), then the rest of NRW
+  // grouped by the year of the register entry, newest first.
+  const showHome = !active.area || active.area === HOME_KEY;
+  const rest = list.filter(c => !isHomeArea(c));
+  const years = [...new Set(rest.map(c => c.registered.slice(0, 4)))];
+  const restHtml = years.map(y => {
+    const cards = rest.filter(c => c.registered.startsWith(y));
+    return `<section class="su-year" aria-labelledby="su-y-${y}">
+      <h2 class="su-year-title" id="su-y-${y}">${showHome ? 'Elsewhere in NRW, registered' : 'Registered'} in ${y} <span class="su-n">${cards.length}</span></h2>
+      <div class="su-cards">${cards.map(cardHtml).join('')}</div>
+    </section>`;
+  }).join('');
+  document.getElementById('su-list').innerHTML = (showHome ? homeHtml(list) : '')
+    + (restHtml || (!list.length ? emptyHtml() : ''));
 }
 
 document.getElementById('su-list').addEventListener('click', e => {
@@ -388,7 +428,7 @@ document.getElementById('su-list').addEventListener('click', e => {
 
 function renderCoverage() {
   const listed = STARTUPS.length;
-  const rej = NEW_STARTUP_REVIEW.rejected;
+  const rej = REJECTED;
   const checked = listed + rej.length;
 
   // What was checked and left out, by reason, largest first.
@@ -401,77 +441,64 @@ function renderCoverage() {
       <span class="rej-reason">${esc(REASON_LABEL[r.reason] ?? r.reason)}${r.registered ? ` &middot; registered ${esc(fmtDay(r.registered))}` : ''}</span>
       ${r.note ? `<span class="rej-note">${esc(r.note)}</span>` : ''}
     </li>`).join('');
-  const leads = NEW_STARTUP_REVIEW.leads.map(l => {
+  const leads = LEADS.map(l => {
     const name = l.source ? `<a href="${escapeAttr(l.source)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a>` : esc(l.name);
     return l.city ? `${name} (${esc(l.city)})` : name;
   }).join(', ');
 
-  // Where Germany's startups were founded in the latest half-year the report
-  // covers, next to where this list has its entries. Emphasis form: this list in
-  // gold, the national context in grey; every row carries both numbers, so the
-  // bars never have to be read for an exact value. Sorted by the national count,
-  // so the biggest gaps sit at the top.
-  const natTotal = Object.values(NATIONAL.states).reduce((a, b) => a + b, 0);
-  const byState = {};
-  STARTUPS.forEach(c => { byState[c.state] = (byState[c.state] || 0) + 1; });
-  const maxShare = Math.max(...Object.keys(NATIONAL.states).map(s =>
-    Math.max(NATIONAL.states[s] / natTotal, (byState[s] || 0) / (listed || 1))));
-  const rows = Object.entries(NATIONAL.states).sort((a, b) => b[1] - a[1]).map(([s, n]) => {
-    const mine = byState[s] || 0;
-    const wNat = (100 * (n / natTotal) / maxShare).toFixed(1);
-    const wMine = (100 * (mine / (listed || 1)) / maxShare).toFixed(1);
-    return `<li class="cov-row${mine ? '' : ' cov-gap'}">
-      <span class="cov-state">${esc(stateName(s))}</span>
-      <span class="cov-bars" aria-hidden="true">
-        <span class="cov-bar cov-nat" style="width:${wNat}%"></span>
-        <span class="cov-bar cov-mine" style="width:${wMine}%"></span>
-      </span>
-      <span class="cov-num">${pct(n, natTotal)}<span class="su-sr"> of German foundings,</span>
-        <span class="cov-sep" aria-hidden="true">/</span> ${mine ? `${pct(mine, listed)}<span class="su-sr"> of this list</span>` : '—<span class="su-sr"> none on this list</span>'}</span>
-    </li>`;
-  }).join('');
-  const missing = Object.keys(NATIONAL.states).filter(s => !byState[s]).map(stateName);
+  // Where in NRW the list has its startups: the home area first, even when it
+  // has none, then each city nearest to Bonn first. One gold bar per row, each
+  // labelled with its count, so the bars never have to be read for a value.
+  const rowsData = [{ label: HOME_NAME, n: STARTUPS.filter(isHomeArea).length, km: null },
+    ...CITIES.map(x => ({ label: x.city, n: STARTUPS.filter(c => c.city === x.city).length, km: x.km }))];
+  const maxN = Math.max(1, ...rowsData.map(r => r.n));
+  const rows = rowsData.map(r => `<li class="cov-row${r.n ? '' : ' cov-gap'}">
+      <span class="cov-state">${esc(r.label)}</span>
+      <span class="cov-bars" aria-hidden="true"><span class="cov-bar cov-mine" style="width:${(100 * r.n / maxN).toFixed(1)}%"></span></span>
+      <span class="cov-num">${r.n}<span class="su-sr"> listed</span>${r.km !== null ? ` <span class="cov-sep" aria-hidden="true">/</span> ${r.km} km` : ''}</span>
+    </li>`).join('');
 
   document.getElementById('su-coverage').innerHTML = `
     <h2 class="su-h2" id="cov-title">How complete is this list?</h2>
     <div class="su-cov-grid">
       <div>
         <p class="su-cov-lead"><strong>${listed}</strong> of <strong>≈${fmtApprox(EST.total)}</strong>
-          startups founded in Germany since ${esc(fmtDay(NEW_SINCE))}: about <strong>${pct(listed, EST.total)}</strong>.</p>
+          startups founded in NRW since ${esc(fmtDay(NEW_SINCE))}: about <strong>${pct(listed, EST.total)}</strong>.</p>
         <p class="su-text">Every entry is checked by hand, one company at a time. Discovery goes through
-          press, investors and university spin-off pages, so the list leans towards funded startups that
-          have been written about, and towards Munich and Berlin, where most of that writing happens.
-          The newest months are the thinnest, because coverage lags founding. Every two weeks a script
-          collects new names from the startup press, and each one waits below until it has been checked.</p>
+          universities, research institutes, NRW funding programmes and the startup press. The list therefore
+          leans towards spin-offs and funded startups that someone has written about. The newest months are
+          the thinnest, because coverage lags founding. Every two weeks a script collects new NRW names,
+          and each one waits below until it has been checked.</p>
 
         <h3 class="su-h3">What was checked</h3>
         <div class="su-meter" role="img" aria-label="${listed} of ${checked} candidates checked made the list">
           <span class="su-meter-fill" style="width:${checked ? (100 * listed / checked).toFixed(1) : 0}%"></span>
         </div>
-        <p class="su-text"><strong>${listed} of ${checked}</strong> candidates made the list. Left out:
-          ${esc(reasons.join(', '))}.</p>
-        <details class="su-details">
+        <p class="su-text"><strong>${listed} of ${checked}</strong> NRW candidates made the list.${reasons.length
+          ? ` Left out: ${esc(reasons.join(', '))}.` : ''}</p>
+        ${rej.length ? `<details class="su-details">
           <summary>All ${rej.length} left out, with the reason</summary>
           <ul class="rej-list">${items}</ul>
-        </details>
+        </details>` : ''}
         ${INACTIVE.length ? `<p class="su-fine">No longer active, kept as a record: ${INACTIVE.map(c => esc(c.name)).join(', ')}.</p>` : ''}
         ${leads ? `<details class="su-details">
-          <summary>${plural(NEW_STARTUP_REVIEW.leads.length, 'more name', 'more names')} from the press, not checked yet</summary>
+          <summary>${plural(LEADS.length, 'more name', 'more names')} from the press, not checked yet</summary>
           <p class="su-fine">Named in sources, and not on this list until someone has checked them: ${leads}.</p>
         </details>` : ''}
       </div>
 
       <div>
-        <h3 class="su-h3">Where startups are founded, and where this list has them</h3>
+        <h3 class="su-h3">Where in NRW the list has them</h3>
         <p class="cov-key">
-          <span class="cov-k"><span class="cov-swatch cov-nat"></span>Share of German startup foundings, ${esc(NATIONAL_LATEST_LABEL)}</span>
-          <span class="cov-k"><span class="cov-swatch cov-mine"></span>Share of this list</span>
+          <span class="cov-k"><span class="cov-swatch cov-mine"></span>Startups listed, and the distance from Bonn</span>
         </p>
         <ul class="cov-rows">${rows}</ul>
-        ${missing.length ? `<p class="su-fine">No entries yet in ${esc(missing.join(', '))}.</p>` : ''}
+        <p class="su-fine">${esc(HOME_NAME)} is Bonn and the 19 towns of the Rhein-Sieg-Kreis.
+          NRW founded ${NATIONAL.states.nrw} startups in ${esc(NATIONAL_LATEST_LABEL)} alone:
+          ${pct(NATIONAL.states.nrw, Object.values(NATIONAL.states).reduce((a, b) => a + b, 0))} of Germany's.</p>
       </div>
     </div>
-    <p class="su-fine su-source">National count: <a href="${escapeAttr(NATIONAL.url)}" target="_blank" rel="noopener noreferrer">Startup-Verband and startupdetector</a>,
+    <p class="su-fine su-source">NRW count: <a href="${escapeAttr(NATIONAL.nrw.url)}" target="_blank" rel="noopener noreferrer">Startup-Verband and startupdetector</a>,
       all sectors, counted when a startup enters the register${EST.extrapolated >= 1
         ? `; the ≈${fmtApprox(EST.extrapolated)} since ${esc(fmtDay(EST.since))} are extrapolated from the latest half-year` : ''}.
       Last full check of this list ${esc(fmtDay(NEW_STARTUP_REVIEW.reviewed))}. A startup leaves this page three years

@@ -17,11 +17,10 @@
 // Data: Wikidata (CC0). Be polite: it queries the public endpoint a few times.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ROOT, load, loadEntries, loadReview } from "./lib/data.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENDPOINT = "https://query.wikidata.org/sparql";
 const UA = "robonn-industry-map-databot/0.1 (https://github.com/robonn-club/industry-map; research)";
 const PER_SECTOR_LIMIT = 250;
@@ -66,58 +65,29 @@ const STATE_MAP = {
 const sizeFromEmployees = (n) =>
   n == null ? "" : n < 100 ? "startup" : n < 1000 ? "mid" : n < 5000 ? "big" : "global";
 
-// Names already on the map or already staged — never re-emit these.
-//
-// The company dataset was split by size (data/companies/{global,big,mid,startup}.js)
-// and data/companies.js no longer exists. This list must stay in step with the
-// `sources` array in scripts/validate.mjs: read the wrong paths and the catch
-// below swallows it silently, leaving every company already on the map looking
-// brand new and re-emitted as a candidate.
-const EXISTING_SOURCES = [
-  ["data/companies/global.js", "COMPANIES_GLOBAL"],
-  ["data/companies/big.js", "COMPANIES_BIG"],
-  ["data/companies/mid.js", "COMPANIES_MID"],
-  ["data/companies/startup.js", "COMPANIES_STARTUP"],
-  ["data/companies/new-startups.js", "NEW_STARTUPS"],
-  ["data/institutes.js", "INSTITUTES"],
+// Drafts waiting for a person. These files may legitimately not exist yet.
+const STAGED = [
   ["data/_candidates.js", "CANDIDATES"],
   ["data/_candidates.generated.js", "CANDIDATES_GENERATED"],
 ];
-// Startups already checked for the Startups page and left out (founded
-// too early, out of scope, unverifiable…). Re-proposing them wastes a review.
-const REVIEW_FILE = ["data/companies/new-startups.review.js", "NEW_STARTUP_REVIEW"];
 
+// Names never to emit again: on the map, staged, or already checked for the Startups page
+// and left out (founded too early, out of scope, unverifiable…). The data files are not
+// optional: without a full dedupe set, existing entries would come back as candidates,
+// so a file that does not load stops the run.
 function loadExistingNames() {
-  const names = new Set();
-  let loaded = 0;
-  for (const [file, varName] of EXISTING_SOURCES) {
-    try {
-      const src = readFileSync(join(ROOT, file), "utf8");
-      const arr = new Function(`${src};return typeof ${varName}!=="undefined"?${varName}:[];`)();
-      for (const e of arr) {
-        if (e?.name) names.add(e.name.toLowerCase());
-        if (e?.legalName) names.add(e.legalName.toLowerCase());
-      }
-      if (arr.length) loaded++;
-    } catch { /* _candidates files may legitimately not exist yet */ }
-  }
+  let known;
   try {
-    const [file, varName] = REVIEW_FILE;
-    const review = new Function(`${readFileSync(join(ROOT, file), "utf8")};return ${varName};`)();
-    for (const r of [...review.rejected, ...review.leads]) {
-      names.add(r.name.toLowerCase());
-      if (r.legalName) names.add(r.legalName.toLowerCase());
-    }
-  } catch { /* no review file yet: nothing ruled out */ }
-  // The data files are not optional. If none of them loaded, the dedupe set is
-  // empty and every existing entry would come back as a candidate — fail loudly
-  // instead of generating hundreds of duplicates.
-  if (!loaded) {
-    console.error("✗ could not load any existing dataset file — refusing to run without a dedupe set.");
-    console.error("  Check the paths in EXISTING_SOURCES against scripts/validate.mjs.");
+    const review = loadReview();
+    known = [...loadEntries(), ...review.rejected, ...review.leads];
+  } catch (e) {
+    console.error(`✗ ${e.message}: refusing to run without a full dedupe set.`);
     process.exit(2);
   }
-  return names;
+  for (const [file, varName] of STAGED) {
+    try { known.push(...load(file, varName)); } catch { /* nothing staged */ }
+  }
+  return new Set(known.flatMap(e => [e?.name, e?.legalName]).filter(Boolean).map(n => n.toLowerCase()));
 }
 
 function buildQuery(sectorQids) {

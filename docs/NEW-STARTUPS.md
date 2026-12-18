@@ -1,42 +1,52 @@
 # New startups: method, sources and coverage
 
-The **Startups** page ([`startups.html`](startups.html)) lists tech startups founded in
-Germany in the last three years; on the map, the same startups wear a gold ring. Every entry has been checked against the German commercial register, the company's
-own imprint and an independent source. This page explains what counts, where the data
-comes from, how it is checked and kept current, and how complete it is: **not very, and
-the page says so.**
+The **Startups** page ([`startups.html`](startups.html)) lists tech startups founded in North
+Rhine-Westphalia (NRW) in the last three years, starting with Bonn/Rhein-Sieg. On the map, the same
+startups wear a gold ring. Each entry has been checked against the German commercial register, the
+company's own imprint and an independent source.
+
+This page explains what counts, where the data comes from, how it is checked and kept current, and
+how complete it is: **not very, and the page says so.**
+
+**Why only NRW:** Robonn is based in Bonn, and one state can be covered more closely than sixteen.
+The list for all of Germany held 42 of about 11,900 startups, or 0.4%. Startups in other states stay
+on the map as ordinary companies.
 
 - Data: [`data/companies/new-startups.js`](data/companies/new-startups.js) (the startups)
   and [`data/companies/new-startups.review.js`](data/companies/new-startups.review.js)
-  (national baseline, every candidate checked and left out, open leads)
+  (every candidate checked and left out, open leads)
+- Founding counts: [`data/national.js`](data/national.js); its `nrw` block is the baseline the list is
+  measured against
 - Finder: `node scripts/find-startups.mjs` ([new names every two weeks](#new-names-every-two-weeks))
 - Report: `node scripts/new-startups.mjs` (coverage, gaps, what needs doing)
 - Last full review: **2026-10-05**
 
 ## What counts as a tech startup here
 
-All five must hold:
+All six must hold:
 
 1. **Founded in the last three years.** The first entry in the commercial register falls
    inside a rolling three-year window, measured to the day (see [Dates](#dates)).
 2. **German.** The company is entered in a German commercial register (GmbH, UG, AG, SE,
    KG…) and its imprint gives a German address. A German team behind a foreign holding
    counts only through its German operating company.
-3. **New and independent.** A new business, not a subsidiary, joint venture, carve-out or
+3. **In NRW.** The company is registered at one of NRW's 31 register courts, listed as `registerCourts`
+   in [`data/regions.js`](data/regions.js). The legal seat decides, not an office or a university the
+   team came from. Bonn and the 19 towns of the Rhein-Sieg-Kreis (`homeArea`) come first on the page.
+4. **New and independent.** A new business, not a subsidiary, joint venture, carve-out or
    holding of an established company, and not an older business that was renamed or
    re-registered. University and research spin-offs count.
-4. **Technology is the product.** It builds its own software, hardware or deep tech in one
+5. **Technology is the product.** It builds its own software, hardware or deep tech in one
    of the map's seven domains: robotics, automotive & mobility, AI & ML, industrial
    technology, software & tech, aerospace & defence, agriculture. Agencies, consultancies,
    IT service providers, resellers and shops do not count. Neither do fintech, biotech,
    medtech, consumer apps or e-commerce: real tech startups, but outside what this map
    is for.
-5. **Built to grow.** The same test the national statistics use: an innovative product
+6. **Built to grow.** The same test the national statistics use: an innovative product
    and/or a scalable model. Supporting evidence is recorded where public: an external
    funding round, a selective accelerator, or a research-transfer programme such as EXIST.
 
-Size does not matter. A three-year-old company with 300 staff (STARK) is still a new
-startup.
+Size does not matter. A three-year-old company with 300 staff is still a new startup.
 
 ## Dates
 
@@ -60,20 +70,23 @@ out: a company that says "founded 2024" but was registered in September 2023 is 
 
 **`founded` is never inferred.** It is filled in only when a source states it, and the
 source is linked. Where none does, the field is empty and readers see the register date
-alone. In the current data the two disagree by a year for two startups: eternal.ag
-(registered November 2024, "founded 2025") and Twentyfour Industries (registered
-January 2025, "incorporated late 2024").
+alone. In the current data the two disagree by a year for one startup: eternal.ag
+(registered November 2024, "founded 2025").
 
 **Edge cases.** A startup that bought a shelf company has a register date older than its
 business: it falls out of the window and is excluded, which errs on the safe side.
-Moving seat or changing name keeps the register entry and its first date (BFL GmbH was
-registered in Munich and moved to Freiburg four months later), so a move is not a new
-founding.
+Moving seat or changing name keeps the first date, so a move is not a new founding.
+
+**A company that moved to another court has two register entries.** `register` holds the current one,
+and `movedFrom` the one it came from. `registered` keeps the date of the first. mobilityHQ, for
+example, was registered in Cologne in October 2024 and now has a number in Düren. The finder leaves
+the new number out when it estimates how old a number is, because it was issued years later.
 
 ## Sources
 
 What each source covers, how it can be accessed, what its terms allow, and the role it
-plays here. Checked October 2026.
+plays here. Checked October 2026; the NRW sources and five open databases in December 2026 (verdicts
+below the table).
 
 | Source | Coverage | Access | Reuse terms | Role here |
 |---|---|---|---|---|
@@ -83,12 +96,13 @@ plays here. Checked October 2026.
 | [online-handelsregister.de](https://www.online-handelsregister.de) | A public page per company, built from the register: first entry, moves of seat, filed documents | Free page views (it sells the documents). Its robots.txt allows automated readers | Facts with a link | **First-entry date, for the finder and for review.** A mirror, not the register, with two traps: see [below](#new-names-every-two-weeks) |
 | [OffeneRegister.de](https://offeneregister.de) (OKF / OpenCorporates) | 5.1 million companies from the register's publications | Open download | Open data | None: a snapshot from February 2019, never updated, so nothing in the window |
 | [OpenCorporates](https://opencorporates.com) | German register data among 140+ jurisdictions | API needs a key | ODbL (share-alike) | None |
-| **Startup-Verband & startupdetector**, [*Next Generation*](https://startupverband.de/media/file/rs-nextgenerationstartupneugruendungenh12026) reports, [Startup Dashboard](https://www.startup-dashboard-deutschland.de) | Every new register entry screened, about 3% classed as startups; half-year counts by state and sector since 2019 | Free reports, twice a year | Counts are citable; **the list of names is a commercial product** | **The denominator** for coverage, by state |
-| [appliedAI German AI Startup Landscape](https://www.appliedai-institute.de/en/hub/2025-ai-german-startup-landscape) | 935 German AI startups (2025), at least two staff, founded 2015 or later | Free interactive database and poster, yearly | CC BY 4.0 | Not used yet. A good next source for AI, though by its own account it lists startups only some time after they are founded |
+| **Startup-Verband & startupdetector**, [*Next Generation*](https://startupverband.de/media/file/rs-nextgenerationstartupneugruendungenh12026) reports, [Startup Dashboard](https://www.startup-dashboard-deutschland.de) | Every new register entry screened, about 3% classed as startups; half-year counts by state and sector since 2019 | Free reports, twice a year | Counts are citable; **the list of names is a commercial product** | **The denominator** for coverage: the NRW count |
+| [appliedAI German AI Startup Landscape](https://www.appliedai-institute.de/en/hub/2025-ai-german-startup-landscape) | 935 German AI startups (2025), at least two staff, founded 2015 or later | Free interactive database and poster, yearly. Its robots.txt allows automated readers | CC BY 4.0 | **Names, once a year**, when a new edition appears. It gives no founding year, so every name needs the check: see [below](#open-databases-tested) |
 | [Wikidata](https://www.wikidata.org) | ~270 German organisations with a founding date in the window, mostly agencies, shops and self-created items; few real startups | Free SPARQL API | CC0 | Automated leads (`fetch-candidates.mjs --since`). Low yield: the October 2026 run returned three candidates, one of them a Continental carve-out, while two of its seven sector queries failed (rate limit, timeout) |
 | Startup databases: Crunchbase, Dealroom, PitchBook, Tracxn, CB Insights, [Startbase](https://www.startbase.de), [VCNews list](https://vcnews.de/startup-liste), [Startup-Radar](https://startupradar.substack.com) | Broad, skewed to funded startups | Paid, or free pages | No redistribution (Startbase terms § 5(4), the rest by licence) | At most a place to spot names. **Nothing is copied from them** |
 | Press and ecosystem: deutsche-startups.de, StartingUp, tech.eu, Sifted, Munich Startup, Berlin Partner… | Funding rounds, launches, "startups to watch" | Free | Facts with a link | **Discovery and independent confirmation** |
-| Universities and research transfer: TUM Venture Labs, CISPA, Fraunhofer, RWTH, TU Dresden, Helmholtz… | Spin-offs of their own labs | Free | Facts with a link | **Discovery and independent confirmation** |
+| NRW programmes and hubs: see [NRW sources](#nrw-sources-found-most-of-the-list) | Startups they fund or host | Free | Facts with a link | **Discovery and independent confirmation.** The main way in |
+| Universities and research transfer: Uni Bonn, RWTH, IKV Aachen, Fraunhofer, Helmholtz… | Spin-offs of their own labs | Free | Facts with a link | **Discovery and independent confirmation** |
 | The company's own imprint (§ 5 DDG) | Legal name, register court and number, address: legally required | Free | Facts | **Ties the website to the register entry.** The map pin goes on the imprint address |
 
 **Why not just scrape the register?** It would cover everything, but the terms forbid it
@@ -96,17 +110,52 @@ at any useful rate, the portal is overloaded as it is, and the register says not
 about what a company does: about 97 of every 100 new entries are not startups. Telling
 them apart takes reading, which is what startupdetector does by hand and sells.
 
+### NRW sources found most of the list
+
+30 of the 32 listed startups rest on a page from a programme, hub, university or research body, and 2
+on press alone. 14 of the 32 cite the HIGH-TECH.NRW accelerator, and 14 of the 27 open leads come
+from it.
+
+| Source | What it gives | How it is read |
+|---|---|---|
+| [HIGH-TECH.NRW accelerator](https://accelerator.high-tech.nrw) | A profile of each deep-tech startup, in batches about twice a year | By the finder |
+| [Founders Foundation](https://foundersfoundation.de) (Bielefeld) | Articles about its startups | By the finder; few names |
+| Grüne Gründungen.NRW ([state](https://www.land.nrw/pressemitteilung/land-nordrhein-westfalen-und-eu-foerdern-20-gruene-start-ups-mit-insgesamt-107), [Umweltwirtschaft](https://www.umweltwirtschaft.nrw.de/nachrichten/details/26-zukunftstechnologien-aus-nordrhein-westfalen-erhalten-rueckenwind-136-millionen-euro-foerderung-fuer-gruene-start-ups-durch-land-nordrhein-westfalen-und-eu), [PtJ](https://www.ptj.de/veroeffentlichungen/aktuelles/gruene-gruendungen-nrw-14-innovative-start-ups-feiern-foerderzusage)) | Funded green startups, one announcement per round | By a person, each round |
+| [digitalHUB Bonn](https://www.digitalhub.de/en/startups/unsere-startups) | The startups it hosts, our nearest source | By a person |
+| [digitalHUB Münster](https://www.digitalhub.ms/startups) | The startups it hosts | By a person |
+| [aixBOOST](https://www.aachen.digital/news/aixboost-batch-2027-ist-gestartet/) (Aachen) | Each accelerator batch | By a person, each batch |
+
+STARTPLATZ in Cologne publishes guides rather than startup news, so the finder leaves it out.
+
+### Open databases tested
+
+No open database can replace press, imprint and register page. Five were tested on
+2026-12-17, so nobody has to repeat it before something changes:
+
+| Database | What the test showed | Verdict |
+|---|---|---|
+| [GLEIF](https://www.gleif.org/en/lei-data/gleif-api) (company identifiers, free API) | It knew 5 of the 42 startups listed then, in all of Germany. Of their 5 creation dates, 2 differed from the register by 18 and 33 days | Not a source |
+| [CORDIS](https://cordis.europa.eu) (EU research grants) | Its robots.txt closes `/data/`, and the query service returned a login page | For people only |
+| [Förderkatalog](https://foerderportal.bund.de/foekat/) (federal grants) | It answers even the request for its robots.txt with HTTP 403 | For people only |
+| Handelsregister | No official API or bulk download turned up. OffeneRegister is still the 2019 snapshot | No change |
+| appliedAI landscape | 933 names read, 50 of them already on file, among them 6 of the 42 startups listed then. Of 30 unknown names checked, 3 are in the window, 9 are too old, and 18 need a person | Worth one pass per edition |
+
+The 30 were picked by hand: robotics first, then agriculture, energy, logistics and
+aerospace, leaving out companies known to be older. The four most promising are open leads.
+About 135 other unknown names carry a tag from the map's domains and remain unchecked.
+
 ## New names every two weeks
 
 [`scripts/find-startups.mjs`](scripts/find-startups.mjs) runs on the 1st and 15th of each
 month ([`find-startups.yml`](.github/workflows/find-startups.yml)) and opens one pull request,
 *New startups to review*. **It finds names and decides nothing:** a lead joins the list only
-after the five-step check below.
+after the five-step check below. Since December 2026 it proposes NRW companies only.
 
 | It reads | Because | Expect |
 |---|---|---|
-| deutsche-startups.de, *#Brandneu* | Companies founded "in the last weeks and months", about 15 a week, each with its website and city | The newest names in the German press, which is where the list is thinnest |
-| Hamburg Startups | Hamburg has no entry yet, against 7% of national foundings | Profiles and funding news |
+| deutsche-startups.de, *#Brandneu* | Companies founded "in the last weeks and months", about 15 a week, each with its website and city | The newest names in the German press, which is where the list is thinnest. The register court decides which are in NRW |
+| HIGH-TECH.NRW accelerator | The state's deep-tech programme, and the richest NRW source so far | 50 profiles between April and December 2026 |
+| Founders Foundation | Bielefeld's startup programme | 5 articles in the same time |
 | Robotics & Automation News (search: German startup) | Robotics is what the club is for | Few, mostly funded |
 | AgFunderNews (search: Germany) | So is agriculture | Few, many out of scope |
 
@@ -118,7 +167,9 @@ What it does with a name:
    window, or no word from the map's domains. Robotics, agriculture, energy, logistics,
    aerospace and defence rank first. AI and software fit half of all new startups, so they
    rank below.
-3. **Reads the company's own imprint** for its legal name, register entry and city. Tried on
+3. **Reads the company's own imprint** for its legal name, register entry and city. A register court
+   outside NRW ends the check. If it finds no register entry, the imprint or the article must name a
+   place in NRW. Companies in Bonn/Rhein-Sieg rank first. Tried on
    the 32 startups listed in November 2026, it read 25, and all 25 matched the checked
    number, court and legal name. The other 7 draw their imprint with JavaScript and land under
    *Needs a look*.
@@ -142,7 +193,7 @@ its imprint, that goes there too: it is how an older company under a new name sh
 independent source, and the date for anything under *Needs a look*. The finder never contacts
 the register or North Data.
 
-**What it keeps:** names, links, legal entity, register number and city. It does not keep
+**What it keeps:** names, links, legal entity, register number, city and state. It does not keep
 article text, because those paragraphs name founders.
 
 **Reviewing the pull request.** The next run rewrites it, so finish within two weeks. For each
@@ -166,8 +217,8 @@ repository has its own box. Scheduled workflows only run from `main`.
 
 ## How entries are collected and checked
 
-**1. Find leads.** From the finder's pull request, press, accelerators, university spin-off
-pages, the open leads in `new-startups.review.js`, and
+**1. Find leads.** From the finder's pull request, the [NRW sources](#nrw-sources-found-most-of-the-list),
+press, university spin-off pages, the open leads in `new-startups.review.js`, and
 `node scripts/fetch-candidates.mjs --since <window start>` for Wikidata.
 
 **2. Check the register.** Find the company's entry: on the
@@ -175,8 +226,8 @@ pages, the open leads in `new-startups.review.js`, and
 its [North Data](https://www.northdata.de) page, or its page on
 [online-handelsregister.de](https://www.online-handelsregister.de), reading that one
 [with care](#new-names-every-two-weeks). Note the **legal name, court and number, and the date
-of the first entry**. If that date is before the window, stop: it goes on the rejected list as
-`before-window`.
+of the first entry**. If the court is not in NRW, stop: the company belongs in a size file, if
+anywhere. If the date is before the window, it goes on the rejected list as `before-window`.
 
 **3. Check the company's own imprint.** It must name the same legal entity (court and
 number, or name and address). No imprint, a parked domain, or an imprint naming someone
@@ -186,7 +237,8 @@ else means `unverified`, however promising the startup looks.
 confirms what the company does and, if it says so, when it was founded. Record what it
 confirms in the source's `note`.
 
-**5. Apply the definition** (above). Out of scope or not new: rejected, with the reason.
+**5. Apply the definition** (above). Out of scope or not new: rejected, with the reason. A lead that
+stays open gets `state: "nrw"` when its register entry is still unknown, so the page can show it.
 
 **6. Record it.** Copy an entry in `new-startups.js` under its sector. Coordinates come
 from the imprint address (`node scripts/geocode.mjs` reads it). Set `verified` to the day
@@ -200,7 +252,8 @@ node scripts/new-startups.mjs          # coverage now
 
 The validator enforces the parts that can be enforced: a register entry in the form
 `Amtsgericht <court> HRB <number>`, real dates, sources of all three kinds, a register
-number and website used by no other entry, and no entry that is already on the rejected list.
+number and website used by no other entry, and no entry that is already on the rejected list. It also
+refuses an entry whose `state` and register court disagree about NRW.
 
 **Personal data stays out.** Register entries name managing directors and founders, and
 none of that is copied. Only company facts are recorded.
@@ -212,9 +265,10 @@ none of that is copied. Only company facts are recorded.
   and a name or register number that sits on the rejected list. Brand and legal name often
   differ (Black Forest Labs is BFL GmbH, STARK is SKD SE), so both are recorded and
   `fetch-candidates.mjs` dedupes on both.
-- **Already on the map.** Black Forest Labs and STARK were in the size files. They moved
-  here with their evidence, and STARK's pin moved from Munich to its registered address in
-  Berlin. Alpine Eagle stayed where it was: registered July 2023, before the window.
+- **Outside NRW.** The list covered all of Germany until December 2026. Startups from other states
+  count as ordinary companies: no gold ring, no card on the Startups page. Those still in
+  `new-startups.js` are waiting to move to the size files with their sources, and
+  `scripts/new-startups.mjs` names them.
 - **Inactive.** A startup that is deleted from the register, in liquidation or insolvent gets
   `status: "inactive"` and a `statusNote` saying why and since when. It stays in the file
   so it is not re-added, but it is not drawn on the map or counted. The Startups page names it
@@ -227,64 +281,56 @@ none of that is copied. Only company facts are recorded.
 
 ## How complete it is
 
-**As of 2026-11-07: 42 startups**, first registered between 7 November 2023 and today.
+**As of 2026-12-17: 32 startups in NRW**, first registered between February 2024 and today.
 
 | Measure | Value |
 |---|---|
-| Startups founded in Germany in the window, all sectors (national count) | **≈ 11,900**: half-yearly counts from Startup-Verband / startupdetector, prorated to the window, with ≈ 2,200 extrapolated for July–November 2026, which no report covers yet |
-| Listed here | **42, about 0.4 %** |
-| Candidates checked | 95: 42 listed, 40 registered before the window, 6 unverifiable, 4 out of scope, 2 older businesses under a new name, 1 not German |
-| States with no entry | Thuringia and Mecklenburg-Vorpommern. What turned up there so far was too old or out of scope, and is on the rejected list |
-| Over-represented | Bavaria: 33 % of the list against 21 % of national foundings |
-| Register date verified | 42 of 42: 32 on North Data in October 2026, 10 on online-handelsregister.de in November |
-| Stated founding year found | 24 of 42. The other 18 show the register date only |
+| Startups founded in NRW in the window, all sectors | **≈ 2,200**: counts from Startup-Verband / startupdetector, prorated to the window, with ≈ 500 extrapolated from July 2026 on, which no report covers yet |
+| Listed here | **32, about 1%** |
+| NRW candidates checked | 61: 32 listed, 23 registered before the window, 6 out of scope |
+| Open NRW leads | 27 |
+| Bonn/Rhein-Sieg | 3: General Evidence, DynamoBot, FactFlow |
+| Elsewhere in NRW | Cologne 8, Aachen 6, Düsseldorf 3, Dortmund 2, and ten towns with one each |
+| Sector with no entry | Aerospace & defence |
+| Register date verified | 32 of 32: 29 on online-handelsregister.de in December 2026, 3 on North Data in October |
+| Stated founding year found | 6 of 32. The other 26 show the register date only |
 
-**This is a verified sample, not a census, and nothing here should be read as complete.**
-Even within the map's seven domains (software alone is over a quarter of national
-foundings, and a third of all new startups use AI), the true number is in the
-thousands. The sample leans towards what discovery could see:
+**This is a verified sample, not a census, and nothing here should be read as complete.** The count
+covers all sectors and the map only seven domains, so the true share is higher than 1%, but nobody
+knows by how much. The sample leans towards what discovery could see:
 
-- **funded and announced** startups, because press and investor announcements were the main
-  discovery channel; bootstrapped and stealth startups are under-represented;
-- **Munich and Berlin**, because that is where the startup press concentrates;
-- **robotics, AI and defence**, because the search started there, being the map's focus;
-- **older entries over the newest months**, because press coverage lags founding by months.
-  A startup registered last month is rarely findable yet.
+- **startups in state programmes**, above all the HIGH-TECH.NRW accelerator and Grüne Gründungen.NRW;
+  bootstrapped and stealth startups are under-represented;
+- **industrial technology**, 13 of 32, because those programmes fund deep tech and green tech;
+- **Cologne and Aachen**, 14 of 32;
+- **older entries over the newest months**, because coverage lags founding by months. A startup
+  registered last month is rarely findable yet.
 
-The Startups page shows all of this to readers: the coverage figure, a state-by-state
-comparison with the national counts, every rejected candidate with its reason, and the open
-leads. A state with no entries says so, next to its national count.
+The Startups page shows this to readers: the coverage figure, the towns with their distance from
+Bonn, every rejected NRW candidate with its reason, and the open leads.
 
 ## Keeping it current
 
 | When | What | How |
 |---|---|---|
 | Every two weeks (automatic) | New names from the startup press | [`.github/workflows/find-startups.yml`](.github/workflows/find-startups.yml) opens or updates one pull request, *New startups to review* |
-| Every two weeks (automatic) | Entries aged out, entries due for re-check, stale national counts, a finder that has added nothing for 45 days | [`.github/workflows/new-startups.yml`](.github/workflows/new-startups.yml) keeps one issue, *New startups: maintenance due*, current, and closes it when nothing is due |
+| Every two weeks (automatic) | Entries aged out or outside NRW, entries due for re-check, stale founding counts, a finder that has added nothing for 45 days | [`.github/workflows/new-startups.yml`](.github/workflows/new-startups.yml) keeps one issue, *New startups: maintenance due*, current, and closes it when nothing is due |
 | Weekly (automatic) | Every website still resolves | The existing link sweep covers this file too. A dead site is often the first sign a startup has closed |
 | Every ~180 days per entry | Re-check register status and imprint | Update `verified`; mark `inactive` with a note if deleted, in liquidation or insolvent |
-| January and July | Add the new *Next Generation* half-year to `national` in the review file | The report flags it once the latest half-year is over 270 days old |
-| Each expansion pass | Work through `leads`, then the states with no entries | Same five-step check; add rejects to the review file too |
+| January and July | Add the new *Next Generation* half-year to [`data/national.js`](data/national.js), for Germany and for `nrw` | The report flags it once the latest half-year is over 270 days old |
+| Each expansion pass | Work through `leads`, then the NRW sources that a person reads | Same five-step check; add rejects to the review file too |
 
-**Five more entries leave the window before the end of 2026** (last days: Hula 7 November,
-Mirelo 9 November, Pruna AI 21 November, Hypersonica 5 December, Deepslate 18 December). Without
-new additions the page shrinks by about one entry a month. The finder keeps new names coming,
-but each still takes a person's check, so reviewing its pull request has to be a habit.
+**The first entry leaves the window on 2027-02-21** (OSPHIM). The finder keeps new names coming, but
+each still takes a person's check, so reviewing its pull request has to be a habit.
 
 **To expand fastest:**
 
-1. Clear the open leads in the review file.
-2. Target the two states with no entries through their programmes and prizes: Thuringia (the
-   ThEx AWARD, whose 2026 winners come out in November; StarTH) and Mecklenburg-Vorpommern (the
-   OZ-Existenzgründerpreis, also November; Stapellauf Nordost, Startup Factory MV). What filled the
-   other four in November 2026: the [ESA BIC Northern Germany portfolio](https://esa-bic.de/ng/portfolio/),
-   StartUp SH's Überflieger competition, the state winners of the
-   [KfW Award Gründen](https://www.kfw.de/%C3%9Cber-die-KfW/Newsroom/Aktuelles/News-Details_910208.html),
-   the GROW in RLP cohort, and Hamburg's [Startup City directory](https://startupcity.hamburg/startups-ecosystem).
-3. Work through the appliedAI landscape (CC BY 4.0) for AI startups registered inside the
-   window.
-4. Sweep the spin-off lists of the large research organisations (Fraunhofer AHEAD,
-   Helmholtz, Max Planck, Leibniz) and the EXIST-Forschungstransfer announcements.
+1. Clear the 27 open NRW leads in the review file. 14 of them still lack a register entry.
+2. Read the digitalHUB Bonn and Uni Bonn transfer pages first, because Bonn/Rhein-Sieg has
+   only 3 entries.
+3. Read each new round of Grüne Gründungen.NRW, aixBOOST and the HIGH-TECH.NRW accelerator.
+4. Sweep the spin-off lists of RWTH, FH Aachen, TU Dortmund, Uni Paderborn and the Fraunhofer
+   institutes in NRW, and the EXIST-Forschungstransfer announcements.
 5. Should Germany publish the company register as a high-value dataset, screen every new
    registration in the window by the register's own `Gegenstand` (business purpose) and
    review the hits. That is the one route to a list that could honestly be called complete.

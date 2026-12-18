@@ -9,18 +9,15 @@
 // any error so it can gate CI / pre-commit. No dependencies.
 //
 // New startups (data/companies/new-startups.js) get a stricter pass on top: each
-// must carry its register entry, its legal entity and sources of every required
+// must agree with its register court on whether it is in NRW, must carry its register entry, its legal entity and sources of every required
 // kind, must not share a register number or website with anything else, and must
 // not be on the review file's list of candidates already ruled out. Conditions
 // that depend on today's date (an entry ageing out of the window, a check grown
-// old) are warnings, never errors: CI must not start failing because a day passed.
+// old), and entries outside NRW, are warnings, never errors: CI must not start failing because a day passed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { NATIONAL_FILE, NEW_FILE, REVIEW_FILE, SCOPE_STATE, SOURCES, courtOf, load, windowStart } from "./lib/data.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const staged = process.argv.includes("--staged");
 
 const STATES = new Set(["bw", "bavaria", "berlin", "brandenburg", "bremen", "hamburg",
@@ -42,29 +39,18 @@ const REQUIRED = ["name", "city", "state", "lat", "lng", "sector", "size", "desc
 // worse than an absent value — nothing in the UI reads it. Supply it when a
 // source states it; leave it out when it does not.
 
-// Load an array constant from a data file by evaluating it in a sandbox-ish scope.
-function load(file, varName) {
-  try {
-    const src = readFileSync(join(ROOT, file), "utf8");
-    return new Function(`${src};return typeof ${varName}!=="undefined"?${varName}:null;`)();
-  } catch (e) {
+// A file that cannot be loaded is one more problem to report, not a reason to stop.
+const tryLoad = (file, varName) => {
+  try { return load(file, varName); } catch (e) {
+    if (!file.includes("_candidates")) errors.push(e.message);
     return null;
   }
-}
+};
 
 // Companies are split by size across data/companies/{size}.js (stitched into
 // COMPANIES by index.js); each [file, var, expectSize] also asserts entries sit
-// in the file matching their size. new-startups.js holds any size.
-const NEW_FILE = "data/companies/new-startups.js";
-const REVIEW_FILE = "data/companies/new-startups.review.js";
-const sources = [
-  ["data/companies/global.js", "COMPANIES_GLOBAL", "global"],
-  ["data/companies/big.js", "COMPANIES_BIG", "big"],
-  ["data/companies/mid.js", "COMPANIES_MID", "mid"],
-  ["data/companies/startup.js", "COMPANIES_STARTUP", "startup"],
-  [NEW_FILE, "NEW_STARTUPS"],
-  ["data/institutes.js", "INSTITUTES"],
-];
+// in the file matching their size.
+const sources = [...SOURCES];
 if (staged) sources.push(
   ["data/_candidates.js", "CANDIDATES"],
   ["data/_candidates.institutes.js", "INSTITUTE_CANDIDATES"],
@@ -74,6 +60,7 @@ const errors = [];
 const warnings = [];
 const seen = new Map(); // lowercased name → file it first appeared in
 const hosts = new Map(); // website host → [name, file] of every entry using it
+const loaded = new Map(); // file → its entries
 let total = 0;
 
 const hostOf = (url) => {
@@ -81,11 +68,9 @@ const hostOf = (url) => {
 };
 
 for (const [file, varName, expectSize] of sources) {
-  const arr = load(file, varName);
-  if (arr == null) {
-    if (!file.includes("_candidates")) errors.push(`${file}: could not load ${varName}`);
-    continue;
-  }
+  const arr = tryLoad(file, varName);
+  if (arr == null) continue;
+  loaded.set(file, arr);
   arr.forEach((e, i) => {
     total++;
     const at = `${file}[${i}] ${e?.name ?? "(no name)"}`;
@@ -116,18 +101,14 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (s) => typeof s === "string" && ISO_DAY.test(s) && !Number.isNaN(Date.parse(s))
   && new Date(s).toISOString().slice(0, 10) === s;
 const today = new Date().toISOString().slice(0, 10);
-const windowStart = (() => {
-  const d = new Date();
-  return new Date(Date.UTC(d.getUTCFullYear() - 3, d.getUTCMonth(), d.getUTCDate())).toISOString().slice(0, 10);
-})();
+const since = windowStart();
 // Court, register type and number, e.g. "Amtsgericht Charlottenburg (Berlin) HRB 260878 B".
 const REGISTER = /^Amtsgericht \S.*? (HRB|HRA|GnR|PR|VR) \d+( [A-Z]{1,2})?$/;
 const SOURCE_TYPES = new Set(["register", "company", "press", "institution"]);
 const STATUSES = new Set(["active", "inactive"]);
 const STALE_DAYS = 365;
 
-const review = load(REVIEW_FILE, "NEW_STARTUP_REVIEW");
-if (review == null) errors.push(`${REVIEW_FILE}: could not load NEW_STARTUP_REVIEW`);
+const review = tryLoad(REVIEW_FILE, "NEW_STARTUP_REVIEW");
 const reasons = new Set(Object.keys(review?.reasons ?? {}));
 const rejected = review?.rejected ?? [];
 const rejectedRegisters = new Map(rejected.filter(r => r.register).map(r => [r.register, r.name]));
@@ -143,7 +124,17 @@ rejected.forEach((r, i) => {
   if (!r.register && !r.source) errors.push(`${at}: needs a register or a source, so the decision can be re-checked`);
 });
 
-const fresh = load(NEW_FILE, "NEW_STARTUPS") ?? [];
+// The Startups page covers NRW only, and the register court says where the legal seat is.
+// Entries in other states are still valid data; one warning asks for the move.
+const nrw = (tryLoad("data/regions.js", "REGIONS") ?? []).find(r => r.id === SCOPE_STATE);
+if (!nrw?.registerCourts?.length) errors.push('data/regions.js: the nrw region needs "registerCourts"');
+if (!nrw?.homeArea?.cities?.length) errors.push('data/regions.js: the nrw region needs a "homeArea" with "cities"');
+const nrwCourts = new Set(nrw?.registerCourts ?? []);
+
+const fresh = loaded.get(NEW_FILE) ?? [];
+const elsewhere = fresh.filter(e => e.state !== SCOPE_STATE);
+if (elsewhere.length)
+  warnings.push(`${NEW_FILE}: ${elsewhere.length} entries are outside NRW, so the Startups page leaves them out; move them to the size file that fits`);
 const registers = new Map();
 fresh.forEach((e, i) => {
   const at = `${NEW_FILE}[${i}] ${e?.name ?? "(no name)"}`;
@@ -156,6 +147,8 @@ fresh.forEach((e, i) => {
     else registers.set(e.register, e.name);
     if (rejectedRegisters.has(e.register))
       errors.push(`${at}: register ${e.register} is on the review file's rejected list (as "${rejectedRegisters.get(e.register)}")`);
+    if (nrw && (e.state === SCOPE_STATE) !== nrwCourts.has(courtOf(e.register)))
+      errors.push(`${at}: state "${e.state}" and register court "${courtOf(e.register)}" disagree; only companies in NRW have an NRW court`);
   }
   if (rejectedNames.has((e.name ?? "").toLowerCase()))
     errors.push(`${at}: also on the rejected list (${rejectedNames.get(e.name.toLowerCase())}) — keep it in one place`);
@@ -163,8 +156,8 @@ fresh.forEach((e, i) => {
   if (e.registered !== undefined) {
     if (!isDay(e.registered)) errors.push(`${at}: "registered" must be a real date, YYYY-MM-DD`);
     else if (e.registered > today) errors.push(`${at}: "registered" ${e.registered} is in the future`);
-    else if (e.registered < windowStart && e.status !== "inactive")
-      warnings.push(`${at}: registered ${e.registered}, before the window (${windowStart}) — move it to the size file that fits`);
+    else if (e.registered < since && e.status !== "inactive")
+      warnings.push(`${at}: registered ${e.registered}, before the window (${since}) — move it to the size file that fits`);
   }
   if (e.verified !== undefined) {
     if (!isDay(e.verified)) errors.push(`${at}: "verified" must be a real date, YYYY-MM-DD`);
@@ -212,12 +205,19 @@ fresh.forEach((e, i) => {
   for (const k of ["website", "source", "imprint", "registerPage"])
     if (l[k] !== undefined && !/^https?:\/\//.test(l[k])) errors.push(`${at}: "${k}" must be an http(s) url`);
   if (l.register !== undefined && !REGISTER.test(l.register)) errors.push(`${at}: register "${l.register}" is not "Amtsgericht <court> HRB <number>"`);
+  if (l.state !== undefined && !STATES.has(l.state)) errors.push(`${at}: invalid state "${l.state}"`);
   if (l.found !== undefined && !isDay(l.found)) errors.push(`${at}: "found" must be YYYY-MM-DD`);
   if (l.registered !== undefined && !isDay(l.registered)) errors.push(`${at}: "registered" must be YYYY-MM-DD`);
   const key = (l.name ?? "").toLowerCase().trim();
   if (seen.has(key)) errors.push(`${at}: already on the map (${seen.get(key)}) — remove the lead`);
   if (rejectedNames.has(key)) errors.push(`${at}: also on the rejected list — keep it in one place`);
 });
+
+// The national counts, which all three pages load before js/common.js.
+const national = tryLoad(NATIONAL_FILE, "NATIONAL");
+if (national && !Object.keys(national.halfYears ?? {}).length) errors.push(`${NATIONAL_FILE}: no half-years in "halfYears"`);
+if (national && !Object.keys(national.states ?? {}).length) errors.push(`${NATIONAL_FILE}: no states in "states"`);
+if (national && !Object.keys(national.nrw?.periods ?? {}).length) errors.push(`${NATIONAL_FILE}: no periods in "nrw"`);
 
 for (const w of warnings) console.warn("  ! " + w);
 if (errors.length) {

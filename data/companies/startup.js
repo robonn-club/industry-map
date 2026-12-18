@@ -322,6 +322,63 @@ const COMPANIES_STARTUP = [
     description: "AI neuroimaging software (mdbrain) that automates and quantifies radiology findings from MRI scans.",
     website: "https://mediaire.ai"
   },
+  // Moved from new-startups.js on 2026-12-01: first registered 2023-11-09, so it left the
+  // three-year window on 2026-11-09. Register entry and sources kept.
+  {
+    name: "Mirelo", city: "Tübingen", state: "bw",
+    lat: 48.516316, lng: 9.063179,
+    address: "Eisenbahnstraße 1, 72072 Tübingen",
+    sector: "ai_ml", size: "startup", founded: 2023,
+    description: "Foundation models that generate synchronised sound effects for video.",
+    website: "https://mirelo.ai",
+    legalName: "Mirelo AI GmbH", register: "Amtsgericht Charlottenburg (Berlin) HRB 258001 B", registered: "2023-11-09",
+    status: "active", verified: "2026-10-05",
+    sources: [
+      { type: "register", url: "https://www.northdata.de/Mirelo+AI+GmbH,+T%C3%BCbingen/Amtsgericht+Charlottenburg+(Berlin)+HRB+258001+B",
+        note: "First entry 2023-11-09, Amtsgericht Charlottenburg (Berlin) HRB 258001 B" },
+      { type: "company", url: "https://mirelo.ai/imprint", note: "Imprint names Mirelo AI GmbH" },
+      { type: "press", url: "https://tech.eu/2025/12/15/ai-sound-generator-startup-mirelo-grabs-41m-seed-round-led-by-index-and-a16z/",
+        note: "Founded 2023; $41M seed led by Index Ventures and a16z (2025-12-15)" },
+    ],
+  },
+  // Moved from new-startups.js on 2026-12-01: first registered 2023-11-21, so it left the
+  // three-year window on 2026-11-21. Register entry and sources kept.
+  {
+    name: "Pruna AI", city: "Munich", state: "bavaria",
+    lat: 48.157523, lng: 11.581708,
+    address: "Franz-Joseph-Straße 11, 80801 München",
+    sector: "ai_ml", size: "startup", founded: 2023,
+    description: "An optimisation engine that compresses AI models so they run faster, cheaper and with less energy.",
+    website: "https://www.pruna.ai",
+    legalName: "Pruna AI GmbH", register: "Amtsgericht München HRB 288799", registered: "2023-11-21",
+    status: "active", verified: "2026-10-05",
+    sources: [
+      { type: "register", url: "https://www.northdata.de/Pruna+AI+GmbH,+M%C3%BCnchen/Amtsgericht+M%C3%BCnchen+HRB+288799",
+        note: "First entry 2023-11-21, Amtsgericht München HRB 288799" },
+      { type: "company", url: "https://www.pruna.ai/legal-notice", note: "Imprint names Pruna AI GmbH" },
+      { type: "press", url: "https://www.munich-startup.de/en/news/pruna-ai-closes-seed-round",
+        note: "Founded 2023; €6.2M seed led by EQT Ventures (2024-11-27)" },
+    ],
+  },
+  // Moved from new-startups.js on 2026-12-14: first registered 2023-12-18, so it leaves the
+  // three-year window on 2026-12-18. Register entry and sources kept.
+  {
+    name: "Deepslate", city: "Templin", state: "brandenburg",
+    lat: 53.125766, lng: 13.487936,
+    address: "Am Gutshof 19a, 17268 Templin",
+    sector: "ai_ml", size: "startup",
+    description: "Trains its own speech-to-speech voice-AI models for European languages and hosts them entirely in the EU.",
+    website: "https://deepslate.eu",
+    legalName: "Deepslate GmbH", register: "Amtsgericht Neuruppin HRB 14460", registered: "2023-12-18",
+    status: "active", verified: "2026-10-05",
+    sources: [
+      { type: "register", url: "https://www.northdata.de/Deepslate+GmbH,+Templin/Amtsgericht+Neuruppin+HRB+14460",
+        note: "First entry 2023-12-18, Amtsgericht Neuruppin HRB 14460" },
+      { type: "company", url: "https://deepslate.eu/contact", note: "Imprint names Deepslate GmbH" },
+      { type: "press", url: "https://tech.eu/2026/10/01/deepslate-secures-eur77m-for-its-european-voice-ai-platform/",
+        note: "€7.7M seed led by 42CAP (2026-10-01); press calls it Berlin-based" },
+    ],
+  },
   // ── DEFENSE (added 2026-06) ────────────────────────────────────────────────
   {
     name: "Alpine Eagle", city: "Munich", state: "bavaria",
@@ -338,6 +395,25 @@ const COMPANIES_STARTUP = [
     sector: "defense", size: "startup", founded: 2009,
     description: "Tactical communications middleware and software digitalising command and control for armed forces.",
     website: "https://blackned.de"
+  },
+  // Moved from new-startups.js on 2026-12-14: first registered 2023-12-05, so it left the
+  // three-year window on 2026-12-05. Register entry and sources kept.
+  {
+    name: "Hypersonica", city: "Feldkirchen", state: "bavaria",
+    lat: 48.151354, lng: 11.742609,
+    address: "Kapellenstraße 11, 85622 Feldkirchen",
+    sector: "defense", size: "startup", founded: 2023,
+    description: "Develops hypersonic flight vehicles for European defence.",
+    website: "https://www.hypersonica.com",
+    legalName: "Hypersonica GmbH", register: "Amtsgericht München HRB 289173", registered: "2023-12-05",
+    status: "active", verified: "2026-10-05",
+    sources: [
+      { type: "register", url: "https://www.northdata.de/Hypersonica+GmbH,+Feldkirchen/Amtsgericht+M%C3%BCnchen+HRB+289173",
+        note: "First entry 2023-12-05, Amtsgericht München HRB 289173; first seat Weßling; Feldkirchen since 2025-10-28" },
+      { type: "company", url: "https://www.hypersonica.com/en/privacy-policy/", note: "Imprint names Hypersonica GmbH" },
+      { type: "press", url: "https://www.deutsche-startups.de/2025/08/05/diese-deutschen-defensetech-startups-sollten-alle-kennen/",
+        note: "Founded 2023; hypersonic vehicles for European defence" },
+    ],
   },
   // ── AGRICULTURE (added 2026-06) ────────────────────────────────────────────
   {
@@ -378,5 +454,24 @@ const COMPANIES_STARTUP = [
     sector: "agriculture", size: "startup", founded: 2019,
     description: "Solar-powered field sensors and AI software delivering real-time soil and microclimate data for precision farming.",
     website: "https://agvolution.com"
+  },
+  // Moved from new-startups.js on 2026-12-01: first registered 2023-11-07, so it left the
+  // three-year window on 2026-11-07. Register entry and sources kept.
+  {
+    name: "Hula", city: "Munich", state: "bavaria",
+    lat: 48.15279, lng: 11.554472,
+    address: "Loristraße 28a, 80335 München",
+    sector: "agriculture", size: "startup", founded: 2023,
+    description: "Measures biodiversity on land with IoT sensors, bioacoustic species recognition and satellite data, for verifiable biodiversity certificates.",
+    website: "https://hula.earth",
+    legalName: "Hula Technologies GmbH", register: "Amtsgericht München HRB 288477", registered: "2023-11-07",
+    status: "active", verified: "2026-10-05",
+    sources: [
+      { type: "register", url: "https://www.northdata.de/Hula+Technologies+GmbH,+M%C3%BCnchen/Amtsgericht+M%C3%BCnchen+HRB+288477",
+        note: "First entry 2023-11-07, Amtsgericht München HRB 288477" },
+      { type: "company", url: "https://hula.earth/imprint", note: "Imprint names Hula Technologies GmbH" },
+      { type: "press", url: "https://www.starting-up.de/geschaeftsideen/trends/agtech-start-up-report-2026.html",
+        note: "Founded 2023 in Munich; €1.6M pre-seed led by Point Nine (end of 2024)" },
+    ],
   },
 ];

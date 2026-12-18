@@ -24,10 +24,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import { ROOT, loadFiles } from "./lib/data.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WRITE = process.argv.includes("--write");
 const ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const UA = "robonn-industry-map-geocoder/0.1 (https://github.com/robonn-club/industry-map; research)";
@@ -39,20 +38,6 @@ const COORD_DECIMALS = 6;        // ~0.1 m — building resolution
 // Footprint types worth trusting even on a node; everything else needs a way/relation.
 const GOOD_TYPES = new Set(["office", "industrial", "commercial", "building", "works",
   "company", "factory", "manufacture", "yes"]);
-
-const sources = [
-  ["data/companies/global.js", "COMPANIES_GLOBAL"],
-  ["data/companies/big.js", "COMPANIES_BIG"],
-  ["data/companies/mid.js", "COMPANIES_MID"],
-  ["data/companies/startup.js", "COMPANIES_STARTUP"],
-  ["data/companies/new-startups.js", "NEW_STARTUPS"],
-  ["data/institutes.js", "INSTITUTES"],
-];
-
-function load(file, varName) {
-  const src = readFileSync(join(ROOT, file), "utf8");
-  return new Function(`${src};return typeof ${varName}!=="undefined"?${varName}:null;`)();
-}
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -137,10 +122,8 @@ const cache = existsSync(CACHE_FILE) ? JSON.parse(readFileSync(CACHE_FILE, "utf8
 const review = [];
 const counts = { HIGH: 0, MED: 0, LOW: 0 };
 
-for (const [file, varName] of sources) {
-  const arr = load(file, varName);
-  if (!arr) { console.error(`! could not load ${varName} from ${file}`); continue; }
-  for (const e of arr) {
+for (const { file, entries } of loadFiles()) {
+  for (const e of entries) {
     const q = queryFor(e);
     let cands;
     try { cands = await geocode(q, cache); }
