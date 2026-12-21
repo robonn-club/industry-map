@@ -268,4 +268,24 @@ const COMPANIES_MID = [
     description: "Maker of gyro compasses, integrated bridge systems, and autonomous navigation technology for merchant and naval ships.",
     website: "https://www.raytheon-anschuetz.com"
   },
+
+  // Moved from new-startups.js on 2026-12-21: outside NRW, and the Startups page
+  // covers NRW only. Register entry and sources kept.
+  {
+    name: "STARK", city: "Berlin", state: "berlin",
+    lat: 52.514539, lng: 13.38727,
+    address: "Französische Str. 12, 10117 Berlin",
+    sector: "defense", size: "mid", founded: 2024,
+    description: "Develops AI-enabled loitering munitions and uncrewed strike drones for European defence.",
+    website: "https://stark-defence.com",
+    legalName: "SKD SE", register: "Amtsgericht Charlottenburg (Berlin) HRB 260878 B", registered: "2024-02-14",
+    status: "active", verified: "2026-10-05",
+    sources: [
+      { type: "register", url: "https://www.northdata.de/SKD+SE,+Berlin/Amtsgericht+Charlottenburg+(Berlin)+HRB+260878+B",
+        note: "First entry 2024-02-14, Amtsgericht Charlottenburg (Berlin) HRB 260878 B; seat Berlin; name SKD SE since 2024-07-23" },
+      { type: "company", url: "https://stark-defence.com/en/imprint", note: "Imprint names SKD SE" },
+      { type: "press", url: "https://en.wikipedia.org/wiki/STARK",
+        note: "Founded 2024, headquarters Berlin, legal name SKD SE, about 300 staff (2025)" },
+    ],
+  },
 ];
