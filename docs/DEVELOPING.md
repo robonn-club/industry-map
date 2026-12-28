@@ -84,6 +84,7 @@ data/
 scripts/
   lib/data.mjs          # where the data files are, how scripts load them, the new-startup rule
   query.mjs             # answers questions about the data: filters, counts, "is it known?" (+ .test.mjs)
+  export-nearby.mjs     # the companies near one city as CSV, for invitations (+ .test.mjs)
   validate.mjs          # checks company/institute data (CI gate on every PR)
   check-links.mjs       # checks every `website` URL still resolves
   geocode.mjs           # snaps coordinates to the real OSM building footprint
