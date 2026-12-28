@@ -11,6 +11,7 @@ or a review pass through a `_candidates` file.
 | Script | npm | What it does |
 |---|---|---|
 | `query.mjs` | `npm run query` | Answers questions about the dataset without opening its files. |
+| `export-nearby.mjs` | — | Lists the companies near one city as CSV, nearest first. |
 | `validate.mjs` | `npm run validate` | Checks the dataset. Run before every PR. |
 | `check-links.mjs` | — | Checks every `website` URL still resolves. |
 | `geocode.mjs` | — | Snaps coordinates to the real OSM building footprint. |
@@ -38,6 +39,17 @@ finder has seen, and it gives the reason. It matches names the way `find-startup
 
 A list stops after 40 entries and says how many are left; `--limit` changes that. A
 misspelt state, sector or field is an error that lists the valid values.
+
+## `export-nearby.mjs`
+
+```bash
+node scripts/export-nearby.mjs --city bonn --km 50 --sectors robotics,industrial,agriculture > nearby.csv
+```
+
+Use it to choose whom to invite to a talk or an event. The columns are name, city, sector,
+size, website and distance in km. The cities are the ones in the map's distance picker, and
+the distance is the one the map shows. It lists companies only; `--type company,institute`
+adds the institutes. `--help` lists every option.
 
 ## `validate.mjs`
 
